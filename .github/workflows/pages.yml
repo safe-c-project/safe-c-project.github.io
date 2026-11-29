@@ -34,6 +34,7 @@ jobs:
             README.md
             safe-c-docs
             safe-c-std
+            safe-c-types
             try
             clang/lib/Headers/safec.h
             clang/utils/safe-c/juliet_port.h
