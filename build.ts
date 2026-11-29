@@ -30,7 +30,7 @@ const PLAYGROUND_EXCLUDE = new Set(["test.mjs", "serve.ts", "clang.wasm"]);
 
 // Docs nav order. A doc not listed here still gets a page, appended alphabetically.
 const DOC_ORDER = [
-  "overview", "rules", "annotations", "examples", "for-rust-programmers", "adoption", "library",
+  "overview", "rules", "annotations", "examples", "adoption", "library",
   "protection", "results", "building", "later",
 ];
 
@@ -207,10 +207,10 @@ function renderDoc(doc: Doc): string {
 function docPage(doc: Doc, docs: Doc[], body: string): string {
   const i = docs.indexOf(doc);
   const nav = docs.map((d) =>
-    `<li><a href="${d.url}"${d === doc ? ' aria-current="page"' : ""}>${esc(d.slug === "" ? "Overview" : d.title)}</a></li>`).join("\n");
+    `<li><a href="${d.url}"${d === doc ? ' aria-current="page"' : ""}>${esc(d.slug === "" ? "Home" : d.title)}</a></li>`).join("\n");
   const prev = docs[i - 1], next = docs[i + 1];
-  const pager = `<nav class="pager">${prev ? `<a class="prev" href="${prev.url}"><span>Previous</span>${esc(prev.slug === "" ? "Overview" : prev.title)}</a>` : ""}${next ? `<a class="next" href="${next.url}"><span>Next</span>${esc(next.title)}</a>` : ""}</nav>`;
-  const title = doc.slug === "" ? "Safe C docs" : `${doc.title} - Safe C`;
+  const pager = `<nav class="pager">${prev ? `<a class="prev" href="${prev.url}"><span>Previous</span>${esc(prev.slug === "" ? "Home" : prev.title)}</a>` : ""}${next ? `<a class="next" href="${next.url}"><span>Next</span>${esc(next.title)}</a>` : ""}</nav>`;
+  const title = doc.slug === "" ? "Safe C" : `${doc.title} - Safe C`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -344,16 +344,10 @@ function main(argv: string[]) {
   cpSync(join(here, "src", "style.css"), join(out, "style.css"));
   writeFileSync(join(out, ".nojekyll"), "");
 
-  // Landing page: shared header and footer, and C blocks highlighted at build time.
-  let index = readFileSync(join(here, "src", "index.html"), "utf8")
-    .replace("<!-- topbar -->", topbar("home")).replace("<!-- footer -->", FOOTER);
-  index = index.replace(/<code class="language-c"( data-lines)?>([\s\S]*?)<\/code>/g, (_, lines, code) => {
-    const html = highlightC(unesc(code));
-    return `<code class="language-c">${lines ? withLineNumbers(html) : html}</code>`;
-  });
-  writeFileSync(join(out, "index.html"), index);
 
   const docs = loadDocs(repo);
+  // The front page is the README, so the two never disagree.
+  writeFileSync(join(out, "index.html"), docPage(docs[0], docs, renderDoc(docs[0])));
   for (const doc of docs) {
     const dir = join(out, "docs", doc.slug);
     mkdirSync(dir, { recursive: true });
