@@ -35,6 +35,9 @@ jobs:
             safe-c-docs
             safe-c-std
             try
+            clang/lib/Headers/safec.h
+            clang/utils/safe-c/juliet_port.h
+            clang/utils/safe-c/juliet-port.ts
           sparse-checkout-cone-mode: false
 
       - name: Check out playground
