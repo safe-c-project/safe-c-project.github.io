@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe C</title>
+<meta name="description" content="A fork of clang with one flag, -fsafe-c: a borrow checker and bounds checks for C. A research preview.">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!-- topbar -->
+<main class="wrap">
+
+<div class="hero">
+  <img class="logo" src="/img/safe-c.svg" alt="Safe C logo">
+  <h1>C with memory safety guarantees as strong as Rust.</h1>
+  <p class="sub">That is the goal. Today: a borrow checker and bounds checks for C, in clang, behind one flag
+  (<code>-fsafe-c</code>). A research preview; see <a href="#guarantees">what it guarantees and its limits</a> below.</p>
+  <div class="buttons">
+    <a class="button primary" href="/play/">Try it in your browser</a>
+    <a class="button" href="#install">Install</a>
+    <a class="button" href="https://github.com/safe-c-project/safe-c">GitHub</a>
+  </div>
+</div>
+
+<section class="q" id="what">
+  <h2>What is this?</h2>
+  <p class="lead">Safe C is a fork of clang with one flag, <code>-fsafe-c</code>, turned on one file at a time. C that could
+  use memory after freeing it, free it twice, leak it, run off the end of a buffer, follow a null pointer or read the
+  wrong member of a union does not compile, or stops at run time instead of corrupting memory. The marks it adds come
+  from one header, and other compilers see plain C.</p>
+
+  <div class="example">
+    <figure>
+      <figcaption>vec.c</figcaption>
+<pre><code class="language-c" data-lines>#include &lt;stdlib.h&gt;
+
+struct Vec { int *_Owned _Nullable data; int len; };
+
+void push(struct Vec *v, int x);   // grows data with realloc
+
+int main(void) {
+  struct Vec v = {0};
+  push(&amp;v, 1);
+  int *_Nullable first = v.data;
+  push(&amp;v, 2);
+  int x = first ? *first : 0;
+  free(_Take(v.data));
+  return x;
+}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>safecc vec.c</figcaption>
+<pre class="diag"><code><span class="loc">vec.c:12:11:</span> <span class="err">error:</span> <span class="loc">'first' is tested after the call to 'push' on line 11</span>
+<span class="loc">vec.c:10:26:</span> <span class="note">note:</span> 'first' points into what 'v' owns from here
+<span class="loc">vec.c:11:3:</span> <span class="note">note:</span> 'push' may change what 'v' owns, which can move or free what 'first' points to
+<span class="loc">vec.c:12:11:</span> <span class="note">note:</span> get 'first' again from 'v' after the call
+<span class="dim">1 error generated.</span></code></pre>
+    </figure>
+  </div>
+  <p class="caption">Plain clang and clang's static analyzer report nothing on this when <code>push</code> is defined in another
+  file. <a href="/docs/examples/">More examples</a>, each with the compiler's error.</p>
+</section>
+
+<section class="q" id="use">
+  <h2>How do I use it?</h2>
+  <p class="prose" id="install">Install the prebuilt compiler (macOS arm64, Linux x86_64) and compile a file:</p>
+<pre><code>brew install safe-c-project/tap/safe-c
+# or
+curl -fsSL https://raw.githubusercontent.com/safe-c-project/safe-c/main/clang/utils/safe-c/install.sh | sh
+safecc hello.c</code></pre>
+  <ul class="points">
+    <li><code>safecc</code> is <code>clang -fsafe-c</code> with <a href="https://github.com/safe-c-project/safe-c/tree/main/safe-c-std">safe-c-std</a>
+      on the include path and, on macOS, the SDK set up. Or skip the install and <a href="/play/">try it in your browser</a>:
+      the compiler runs there as WebAssembly.</li>
+    <li><strong>One file at a time.</strong> <code>-fsafe-c</code> is a per-file flag, and safe and plain C files link
+      together with the same ABI. Start with the file that reads untrusted input, and fix what it reports: errors say what
+      is wrong and what to write.</li>
+    <li><strong>Not ready to fix a spot?</strong> Put <code>__unsafe { }</code> around it, or
+      <code>#pragma clang safe_c legacy</code> at the top of a header.</li>
+    <li><strong>Still building with gcc, MSVC or plain clang?</strong> Copy <code>safec.h</code> into the project and
+      include it. Other compilers see the marks as nothing (<code>_Take</code> needs GNU C, so not MSVC).</li>
+  </ul>
+  <p class="more">More: <a href="/docs/adoption/">adopting Safe C</a>, <a href="/docs/building/">building from source</a>,
+  <a href="/docs/library/">the C library under Safe C</a>.</p>
+</section>
+
+<section class="q" id="how">
+  <h2>How does it work?</h2>
+  <ul class="points">
+    <li><strong>Owners.</strong> <code>T *_Owned</code> is the pointer that must free what it points to. It is moved by use,
+      never copied, and <code>_Take(place)</code> moves one out of a field, leaving null. An owner that is not freed,
+      returned or handed on is an error.</li>
+    <li><strong>Borrows.</strong> Every pointer that is not an owner is a borrow, and lives only in a local or a parameter.
+      Changing what an object owns, such as a call that may <code>realloc</code> it, ends every borrow into it. That is the
+      error above.</li>
+    <li><strong>One function at a time.</strong> Each function is checked alone, against the signatures of the functions
+      it calls. So it works across files with no whole-program analysis, and a shared function must carry the same marks in
+      every file or the program does not link.</li>
+    <li><strong>Bounds.</strong> <code>__counted_by(n)</code> gives a pointer its length (Apple's
+      <code>-fbounds-safety</code>). An access the compiler cannot prove in bounds gets a run-time check that stops the
+      program.</li>
+    <li><strong>It is still C.</strong> The marks are macros in <code>safec.h</code>. Under <code>-fsafe-c</code> they
+      are checked; to other compilers they are nothing, the file is C99 and the ABI does not change.</li>
+  </ul>
+  <p class="more">More: <a href="/docs/annotations/">every mark</a>, <a href="/docs/rules/">every rule</a>.</p>
+</section>
+
+<section class="q" id="why">
+  <h2>Why does it work?</h2>
+  <p class="prose">Like Rust, it accepts only shapes it can check. Every kind of statement, expression and cast is on a
+  list, and code it cannot show is safe is an error, even when it is harmless.</p>
+  <p class="prose">Instead of lifetime parameters there are fixed rules: a returned borrow comes from the first borrowed
+  parameter; <code>_Static</code> marks pointers to string literals and globals; a struct that holds borrows is a
+  <code>_View</code>, kept in locals and parameters. So some valid code is rejected, and that is on purpose: a false
+  error costs a rewrite, a missed one costs memory corruption.</p>
+  <p class="more">More: <a href="/docs/for-rust-programmers/">Safe C for Rust programmers</a>,
+  <a href="/docs/later/">what waits for a later version</a>.</p>
+</section>
+
+<section class="q" id="guarantees">
+  <h2>What does it guarantee?</h2>
+  <p class="prose">Under <code>-fsafe-c</code>, outside code marked as trusted, these are compile errors or stop the program
+  at the bad access:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Bug</th><th>Caught</th></tr>
+    <tr><td>Use after free, use after move, double free</td><td>compile time</td></tr>
+    <tr><td>A borrow used after what it points into may have moved or been freed</td><td>compile time</td></tr>
+    <tr><td>Leaks: an owner not freed, returned or handed on</td><td>compile time</td></tr>
+    <tr><td>Null: a <code>_Nullable</code> pointer used before it is checked</td><td>compile time</td></tr>
+    <tr><td>Out of bounds reads and writes</td><td>compile time, or a run-time check</td></tr>
+    <tr><td>Reading memory before it is set</td><td>compile time, or a run-time check (heap memory starts zeroed)</td></tr>
+    <tr><td>Type confusion: bytes becoming pointers, the wrong member of a tagged union</td><td>compile time</td></tr>
+    <tr><td>Data races, on data marked <code>_Guarded_by</code> a lock</td><td>compile time</td></tr>
+  </table></div>
+
+  <h3>Evidence</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Result</th></tr>
+    <tr><td>Corpus of attack programs</td><td><span class="num">10,394</span> programs, <span class="num">0</span> holes</td></tr>
+    <tr><td>Holes found in past attacks</td><td><span class="num">172</span>, each kept closed by a test</td></tr>
+    <tr><td>Real CVEs from <a href="https://hexhive.epfl.ch/magma/">Magma</a> (23 programs)</td><td><span class="num">21</span> blocked</td></tr>
+    <tr><td>NIST Juliet, ported: null, double free, use after free</td><td><span class="num">608 of 608</span>, compile time</td></tr>
+    <tr><td>NIST Juliet, ported: out of bounds, divide by zero</td><td><span class="num">5,545 of 5,545</span>, at the bad access</td></tr>
+    <tr><td>Ported libraries: jsmn, inih, parson, puff, cJSON, lz4</td><td>pass their own tests</td></tr>
+    <tr><td>Core ownership and borrow rules</td><td>Lean proofs, on small models</td></tr>
+  </table></div>
+
+  <h3>Limits</h3>
+  <ul class="points">
+    <li><strong>Not proven sound.</strong> Small Lean models cover the core rules. Fields, views, strings and bounds are
+      argued and tested, not proved, and nothing proves clang implements the models.</li>
+    <li><strong>Threads.</strong> Data races are checked only for data marked <code>_Guarded_by</code> a lock.</li>
+    <li><strong>Platform.</strong> macOS (arm64) with Apple's SDK. Linux builds, but glibc and musl headers are not
+      annotated.</li>
+    <li><strong>Trusted code.</strong> <code>__unsafe</code> blocks, <code>_Trusted</code> functions, legacy and system
+      headers are trusted, as Rust trusts <code>unsafe</code>.</li>
+    <li><strong>Valid code is rejected</strong>, such as returning a borrow from the second parameter.</li>
+    <li><strong>Cost.</strong> 0% to 7% run time on the ported programs, against plain clang.</li>
+  </ul>
+  <p class="more">More: <a href="/docs/results/">results, with the full tables</a>, <a href="/docs/protection/">what each
+  check protects</a>, and the <a href="https://github.com/safe-c-project/safe-c/blob/main/safe-c-notes/review-2026-11-23.md">open
+  issues</a>.</p>
+</section>
+
+<section class="q" id="why-now">
+  <h2>Why now?</h2>
+  <ul class="points">
+    <li><strong>Bounds checks exist in clang.</strong> Apple's <code>-fbounds-safety</code> is in Apple's clang and being
+      upstreamed into LLVM. Safe C builds on it for bounds.</li>
+    <li><strong>ClangIR is in upstream LLVM.</strong> An IR that keeps C's structure makes a flow-sensitive checker,
+      like a borrow checker, practical to write. Safe C checks ownership on ClangIR.</li>
+    <li><strong>Governments ask for memory safety.</strong> Since 2023, CISA's memory-safe roadmap guidance and the White
+      House ONCD report of February 2024 have asked for it, and most existing systems code is C that will not be
+      rewritten.</li>
+    <li><strong>Coding agents write a lot of C now.</strong> A compiler that rejects unsafe code checks every change, rather
+      than trusting review to catch it.</li>
+  </ul>
+</section>
+
+</main>
+<!-- footer -->
+</body>
+</html>
