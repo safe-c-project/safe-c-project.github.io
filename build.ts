@@ -30,7 +30,7 @@ const PLAYGROUND_EXCLUDE = new Set(["test.mjs", "serve.ts", "clang.wasm"]);
 
 // Docs nav order. A doc not listed here still gets a page, appended alphabetically.
 const DOC_ORDER = [
-  "rules", "annotations", "examples", "for-rust-programmers", "adoption", "library",
+  "overview", "rules", "annotations", "examples", "for-rust-programmers", "adoption", "library",
   "protection", "results", "building", "later",
 ];
 

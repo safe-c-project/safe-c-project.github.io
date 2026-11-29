@@ -29,7 +29,7 @@
   <h2>What is this?</h2>
   <p class="lead">Safe C is a fork of clang with one flag, <code>-fsafe-c</code>, turned on one file at a time. C that could
   use memory after freeing it, free it twice, leak it, run off the end of a buffer, follow a null pointer or read the
-  wrong member of a union does not compile, or stops at run time instead of corrupting memory. The marks it adds come
+  wrong member of a union does not compile, or stops at run time instead of corrupting memory. The type annotations it adds come
   from one header, and other compilers see plain C.</p>
 
   <div class="example">
@@ -81,7 +81,7 @@ safecc hello.c</code></pre>
     <li><strong>Not ready to fix a spot?</strong> Put <code>__unsafe { }</code> around it, or
       <code>#pragma clang safe_c legacy</code> at the top of a header.</li>
     <li><strong>Still building with gcc, MSVC or plain clang?</strong> Copy <code>safec.h</code> into the project and
-      include it. Other compilers see the marks as nothing (<code>_Take</code> needs GNU C, so not MSVC).</li>
+      include it. Other compilers see the annotations as nothing (<code>_Take</code> needs GNU C, so not MSVC).</li>
   </ul>
   <p class="more">More: <a href="/docs/adoption/">adopting Safe C</a>, <a href="/docs/building/">building from source</a>,
   <a href="/docs/library/">the C library under Safe C</a>.</p>
@@ -97,15 +97,15 @@ safecc hello.c</code></pre>
       Changing what an object owns, such as a call that may <code>realloc</code> it, ends every borrow into it. That is the
       error above.</li>
     <li><strong>One function at a time.</strong> Each function is checked alone, against the signatures of the functions
-      it calls. So it works across files with no whole-program analysis, and a shared function must carry the same marks in
+      it calls. So it works across files with no whole-program analysis, and a shared function must carry the same annotations in
       every file or the program does not link.</li>
     <li><strong>Bounds.</strong> <code>__counted_by(n)</code> gives a pointer its length (Apple's
       <code>-fbounds-safety</code>). An access the compiler cannot prove in bounds gets a run-time check that stops the
       program.</li>
-    <li><strong>It is still C.</strong> The marks are macros in <code>safec.h</code>. Under <code>-fsafe-c</code> they
+    <li><strong>It is still C.</strong> The annotations are macros in <code>safec.h</code>. Under <code>-fsafe-c</code> they
       are checked; to other compilers they are nothing, the file is C99 and the ABI does not change.</li>
   </ul>
-  <p class="more">More: <a href="/docs/annotations/">every mark</a>, <a href="/docs/rules/">every rule</a>.</p>
+  <p class="more">More: <a href="/docs/annotations/">every annotation</a>, <a href="/docs/rules/">every rule</a>.</p>
 </section>
 
 <section class="q" id="why">
