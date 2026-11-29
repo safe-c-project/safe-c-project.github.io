@@ -126,7 +126,14 @@ function siteUrlFor(repoPath: string): string | null {
   return m ? `/docs/${m[1]}/` : null;
 }
 
-// Rewrites a link found in repo file `fromFile`: doc pages to site paths, other repo files to GitHub.
+// Repo files the docs link to that the site serves itself, under /src/. GitHub's file pages for this
+// repo (an llvm-project fork, over a million commits) often fail with a 503, so links to source
+// files must not depend on them.
+const SOURCE_FILE = /\.(c|h|sh|ts|txt|lean|toml|ya?ml)$/;
+const linkedSources = new Set<string>();
+
+// Rewrites a link found in repo file `fromFile`: doc pages and source files to site paths,
+// directories to GitHub.
 function rewriteHref(href: string, fromFile: string): string {
   if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) {
     // The old playground URL is this site's playground now.
@@ -138,6 +145,10 @@ function rewriteHref(href: string, fromFile: string): string {
   if (repoPath.startsWith("..")) throw new Error(`${fromFile}: link leaves the repo: ${href}`);
   const site = siteUrlFor(repoPath);
   if (site) return site + (hash ? `#${hash}` : "");
+  if (SOURCE_FILE.test(repoPath)) {
+    linkedSources.add(repoPath);
+    return `/src/${repoPath}/${hash ? `#${hash}` : ""}`;
+  }
   // No extension means a directory; GitHub serves those under /tree/.
   const kind = /\.[\w]+$/.test(repoPath) ? "blob" : "tree";
   return `${SOURCE_REPO}/${kind}/${SOURCE_BRANCH}/${repoPath}${hash ? `#${hash}` : ""}`;
@@ -232,6 +243,38 @@ function loadDocs(repo: string): Doc[] {
   return docs;
 }
 
+// A source file as a page: highlighted when it is C, line numbers, and links to the raw file and
+// its directory on GitHub (directory pages there load; file pages often do not).
+function sourcePage(repoPath: string, text: string): string {
+  const isC = /\.[ch]$/.test(repoPath);
+  const code = withLineNumbers(isC ? highlightC(text) : esc(text)).replace(/^<span class="lines">(\d+)<\/span>/gm,
+    '<span class="lines" id="L$1">$1</span>');
+  const dir = posix.dirname(repoPath);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(repoPath)} - Safe C</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+${topbar("docs")}
+<div class="wrap">
+<article class="doc source">
+<h1><code>${esc(repoPath)}</code></h1>
+<p class="more"><a href="https://raw.githubusercontent.com/safe-c-project/safe-c/${SOURCE_BRANCH}/${repoPath}">Raw file</a> · <a href="${SOURCE_REPO}/tree/${SOURCE_BRANCH}/${dir === "." ? "" : dir}">Directory on GitHub</a></p>
+<pre><code class="language-c">${code}</code></pre>
+</article>
+</div>
+${FOOTER}
+</body>
+</html>
+`;
+}
+
 // ---- playground ----
 
 function buildPlayground(playDir: string, wasmDir: string, out: string) {
@@ -306,6 +349,14 @@ function main(argv: string[]) {
     writeFileSync(join(dir, "index.html"), docPage(doc, docs, renderDoc(doc)));
   }
 
+  for (const p of [...linkedSources].sort()) {
+    const file = join(repo, p);
+    if (!existsSync(file)) throw new Error(`docs link to ${p}, which is not in ${repo}`);
+    const dir = join(out, "src", p);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "index.html"), sourcePage(p, readFileSync(file, "utf8")));
+  }
+
   buildPlayground(playDir, wasmDir, join(out, "play"));
 
   let pages = 0;
@@ -317,7 +368,7 @@ function main(argv: string[]) {
     }
   };
   walk(out);
-  console.log(`built ${out}: ${pages} pages (${docs.length} docs)`);
+  console.log(`built ${out}: ${pages} pages (${docs.length} docs, ${linkedSources.size} source files)`);
 }
 
 main(process.argv.slice(2));

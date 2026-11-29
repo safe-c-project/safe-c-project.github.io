@@ -128,3 +128,5 @@ th { background: var(--panel); font-weight: 600; }
 }
 .table-wrap table.wide { min-width: 720px; }
 .table-wrap table.wide code { overflow-wrap: normal; }
+.source pre { font-size: 12.5px; }
+.source .lines { color: #6e7681; user-select: none; display: inline-block; width: 3.2em; text-align: right; padding-right: 1em; }
