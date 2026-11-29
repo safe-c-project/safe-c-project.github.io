@@ -154,6 +154,16 @@ function rewriteHref(href: string, fromFile: string): string {
   return `${SOURCE_REPO}/${kind}/${SOURCE_BRANCH}/${repoPath}${hash ? `#${hash}` : ""}`;
 }
 
+// Images in the docs: repo files are copied into the site under /src/, at the same path.
+const linkedImages = new Set<string>();
+function imageHref(href: string, fromFile: string): string {
+  if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return href;
+  const repoPath = normalize(posix.join(posix.dirname(fromFile), href));
+  if (repoPath.startsWith("..")) throw new Error(`${fromFile}: image leaves the repo: ${href}`);
+  linkedImages.add(repoPath);
+  return `/src/${repoPath}`;
+}
+
 function slugify(text: string): string {
   return unesc(text.replace(/<[^>]+>/g, "")).toLowerCase().trim()
     .replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
@@ -165,6 +175,7 @@ function renderDoc(doc: Doc): string {
   marked.use({
     walkTokens(token) {
       if (token.type === "link") (token as Tokens.Link).href = rewriteHref((token as Tokens.Link).href, doc.src);
+      if (token.type === "image") (token as Tokens.Image).href = imageHref((token as Tokens.Image).href, doc.src);
     },
     renderer: {
       heading({ tokens, depth }) {
@@ -349,6 +360,12 @@ function main(argv: string[]) {
     writeFileSync(join(dir, "index.html"), docPage(doc, docs, renderDoc(doc)));
   }
 
+  for (const p of linkedImages) {
+    const file = join(repo, p);
+    if (!existsSync(file)) throw new Error(`docs show ${p}, which is not in ${repo}`);
+    mkdirSync(join(out, "src", posix.dirname(p)), { recursive: true });
+    cpSync(file, join(out, "src", p));
+  }
   for (const p of [...linkedSources].sort()) {
     const file = join(repo, p);
     if (!existsSync(file)) throw new Error(`docs link to ${p}, which is not in ${repo}`);
