@@ -369,6 +369,12 @@ function main(argv: string[]) {
   }
 
   buildPlayground(playDir, wasmDir, join(out, "play"));
+  // The current safe-c-std headers: the playground writes them over the copies built into its wasm,
+  // so a header change shows up without a multi-hour wasm rebuild.
+  const std = readdirSync(join(repo, "safe-c-std")).filter((f) => f.endsWith(".h")).sort();
+  mkdirSync(join(out, "play", "safe-c-std"), { recursive: true });
+  for (const h of std) cpSync(join(repo, "safe-c-std", h), join(out, "play", "safe-c-std", h));
+  writeFileSync(join(out, "play", "safe-c-std", "index.json"), JSON.stringify(std));
 
   let pages = 0;
   const walk = (d: string): void => {
