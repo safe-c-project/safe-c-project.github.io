@@ -38,6 +38,7 @@ jobs:
             try
             clang/lib/Headers/safec.h
             clang/utils/safe-c/juliet_port.h
+            clang/utils/safe-c/juliet_rand.h
             clang/utils/safe-c/juliet-port.ts
           sparse-checkout-cone-mode: false
 
