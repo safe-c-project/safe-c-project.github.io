@@ -169,8 +169,14 @@ function slugify(text: string): string {
     .replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 }
 
+// Each page's sections (its h2 headings), listed under it in the sidebar: the
+// long pages (overview, rules) are hard to move around in otherwise.
+const tocs = new Map<Doc, { id: string; text: string }[]>();
+
 function renderDoc(doc: Doc): string {
   const seen = new Map<string, number>();
+  const toc: { id: string; text: string }[] = [];
+  tocs.set(doc, toc);
   const marked = new Marked({ gfm: true });
   marked.use({
     walkTokens(token) {
@@ -184,6 +190,7 @@ function renderDoc(doc: Doc): string {
         const n = seen.get(id) ?? 0;
         seen.set(id, n + 1);
         if (n) id += `-${n}`;
+        if (depth === 2) toc.push({ id, text: inner.replace(/<[^>]+>/g, "") });
         const anchor = depth > 1 ? `<a class="anchor" href="#${id}" aria-hidden="true">#</a>` : "";
         return `<h${depth} id="${id}">${inner}${anchor}</h${depth}>\n`;
       },
@@ -206,8 +213,10 @@ function renderDoc(doc: Doc): string {
 
 function docPage(doc: Doc, docs: Doc[], body: string): string {
   const i = docs.indexOf(doc);
+  const sections = (tocs.get(doc) ?? []).map((h) => `<li><a href="#${h.id}">${h.text}</a></li>`).join("");
   const nav = docs.map((d) =>
-    `<li><a href="${d.url}"${d === doc ? ' aria-current="page"' : ""}>${esc(d.slug === "" ? "Home" : d.title)}</a></li>`).join("\n");
+    `<li><a href="${d.url}"${d === doc ? ' aria-current="page"' : ""}>${esc(d.slug === "" ? "Home" : d.title)}</a>` +
+    (d === doc && sections ? `<ul class="toc">${sections}</ul>` : "") + `</li>`).join("\n");
   const prev = docs[i - 1], next = docs[i + 1];
   const pager = `<nav class="pager">${prev ? `<a class="prev" href="${prev.url}"><span>Previous</span>${esc(prev.slug === "" ? "Home" : prev.title)}</a>` : ""}${next ? `<a class="next" href="${next.url}"><span>Next</span>${esc(next.title)}</a>` : ""}</nav>`;
   const title = doc.slug === "" ? "Safe C" : `${doc.title} - Safe C`;
