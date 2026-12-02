@@ -1,8 +1,0 @@
-{
-  "name": "safe-c-site",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "marked": "18.3.0"
-  }
-}

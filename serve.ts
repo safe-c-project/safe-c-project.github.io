@@ -14,7 +14,8 @@ Bun.serve({
     if (!(await file.exists())) {
       // GitHub Pages redirects /docs/rules to /docs/rules/; serving the index is close enough here.
       file = Bun.file(`${root}${path}/index.html`);
-      if (!(await file.exists())) return new Response("not found", { status: 404 });
+      // Like GitHub Pages: a missing path gets 404.html (which sends old docs links to GitHub).
+      if (!(await file.exists())) return new Response(Bun.file(`${root}/404.html`), { status: 404 });
     }
     return new Response(file);
   },

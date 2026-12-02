@@ -1,5 +1,6 @@
-# Builds the site from safe-c-project/safe-c (docs) and its safe-c-playground branch (playground)
-# and deploys it to GitHub Pages. Runs daily too, so docs changes upstream show up without a push here.
+# Builds the site (the playground) from safe-c-project/safe-c's safe-c-playground branch, with the
+# safe-c-std headers from main, and deploys it to GitHub Pages. Runs daily too, so header changes
+# upstream show up without a push here.
 name: pages
 
 on:
@@ -24,23 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check out safe-c docs
+      - name: Check out safe-c-std
         uses: actions/checkout@v4
         with:
           repository: safe-c-project/safe-c
           ref: main
           path: safe-c
-          sparse-checkout: |
-            README.md
-            safe-c-docs
-            safe-c-std
-            safe-c-types
-            try
-            clang/lib/Headers/safec.h
-            clang/utils/safe-c/juliet_port.h
-            clang/utils/safe-c/juliet_rand.h
-            clang/utils/safe-c/juliet-port.ts
-          sparse-checkout-cone-mode: false
+          sparse-checkout: safe-c-std
 
       - name: Check out playground
         uses: actions/checkout@v4
@@ -53,8 +44,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-
-      - run: bun install --frozen-lockfile
 
       - name: Download the playground compiler
         run: bun build.ts --fetch-wasm wasm
