@@ -1,6 +1,7 @@
 // Builds the Safe C website into _site/: the landing page at / (landing.ts), the docs at /docs/ (docs.ts)
 // and the playground (C and C++) at /playground/. Old playground addresses (/ with a share link, /play/)
 // forward there; old /docs/<name> and /src/ links without a page here go to GitHub through 404.html.
+// The blog is at /blog/ (src/blog).
 //
 // Usage:
 //   bun build.ts <safe-c checkout> <playground dir> [--wasm <dir>] [--out <dir>]
@@ -19,6 +20,7 @@
 import { buildDocs } from "./docs";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { buildBlog } from "./blog";
 
 const WASM_REPO = "safe-c-project/safe-c";
 const WASM_RELEASE = "safe-c-playground-latest";
@@ -117,6 +119,7 @@ function main(argv: string[]) {
   mkdirSync(join(out, "play"), { recursive: true });
   writeFileSync(join(out, "play", "index.html"), PLAY_REDIRECT);
   writeFileSync(join(out, "404.html"), NOT_FOUND);
+  const posts = buildBlog(join(here, "src", "blog"), out);
 
   // The current safe-c-std headers: the playground writes them over the copies built into its wasm,
   // so a header change shows up without a multi-hour wasm rebuild.
@@ -126,7 +129,7 @@ function main(argv: string[]) {
   writeFileSync(join(play, "safe-c-std", "index.json"), JSON.stringify(std));
 
   const docs = buildDocs(repo, out);
-  console.log(`built ${out}: playground, ${docs} docs pages, ${std.length} safe-c-std headers`);
+  console.log(`built ${out}: playground, ${docs} docs pages, ${posts} blog posts, ${std.length} safe-c-std headers`);
 }
 
 main(process.argv.slice(2));
