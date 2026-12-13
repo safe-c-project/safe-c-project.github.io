@@ -150,7 +150,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 <main class="panel"><div class="wrap">
 <figure class="bs"><blockquote>&ldquo;Within C++, there is a much smaller and cleaner language struggling to get out.&rdquo;</blockquote>
 <figcaption>Bjarne Stroustrup, <cite>The Design and Evolution of C++</cite></figcaption></figure>
-<div class="intro"><h2>Keep your language.<br>Lose the memory bugs.</h2>
+<div class="intro"><h2>Make your C and C++ verifiably memory safe.</h2>
 <p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The best practices you'd normally push in code review (RAII, <code>std::span</code> over a pointer and a length, no use after move) are enforced by the compiler. The compiler rejects unsafe code and guides you to a correct, safe replacement.</p></div>
 
 <div class="grid">
