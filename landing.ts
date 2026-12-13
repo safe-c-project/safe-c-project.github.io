@@ -158,7 +158,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 <p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. Footguns like <code>new</code>/<code>delete</code>, pointer math, and dangling references are rejected. The compiler rejects unsafe code and guides you to a correct, safe replacement.</p></div>
 
 <div class="grid">
-${card("Adopt it with no risk", "The analysis runs statically, without replacing your existing toolchain. Run it locally or in CI to get a list of errors, and work through them at your own pace.",
+${card("Adopt it with no risk", "The analysis can run statically, without replacing your existing toolchain. Run it locally or in CI to get a list of errors, and work through them at your own pace.",
   `<svg class="pipe h" viewBox="0 0 720 230" role="img" aria-label="Your source goes to two compilers. Your usual compiler builds the same object files and binaries as before. safec++ only reads the code and prints errors. No files are generated.">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b82"/></marker></defs>
 <rect x="10" y="80" width="150" height="70" rx="12" fill="#1d2736" stroke="#33435a"/>
@@ -191,6 +191,26 @@ ${card("Adopt it with no risk", "The analysis runs statically, without replacing
 <text x="92" y="234" class="h mono">app.o, app.exe</text><text x="92" y="255" class="m">same as before</text>
 <rect x="182" y="208" width="172" height="62" rx="12" fill="#2a1416" stroke="#7a2f36"/>
 <text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">no files generated</text>
+</svg>
+<p>It can also run as your compiler. Then it adds run-time bounds checks where indexing can't be proven safe statically, which adds 0% to about 50% run time overhead in <a href='/docs/performance/'>our measurements</a>, depending on how much of that indexing the code does.</p>
+<svg class="pipe h" viewBox="0 0 720 100" role="img" aria-label="Used as your compiler, safec++ or safecc builds your code into object files and binaries with bounds checks.">
+<rect x="10" y="18" width="150" height="64" rx="12" fill="#1d2736" stroke="#33435a"/>
+<text x="85" y="45" class="h">your code</text><text x="85" y="66" class="m">src/*.cpp, src/*.c</text>
+<path d="M160 50 L 236 50" class="ln"/>
+<rect x="240" y="18" width="210" height="64" rx="12" fill="#2a1f12" stroke="#7a4a12"/>
+<text x="345" y="45" class="h">safec++ / safecc</text><text x="345" y="66" class="m">as your compiler</text>
+<path d="M450 50 L 516 50" class="ln"/>
+<rect x="520" y="18" width="190" height="64" rx="12" fill="#14261c" stroke="#2f6b44"/>
+<text x="615" y="45" class="h mono">app.o, app.exe</text><text x="615" y="66" class="m">with bounds checks</text>
+</svg><svg class="pipe v" viewBox="0 0 360 262" aria-hidden="true">
+<rect x="90" y="6" width="180" height="62" rx="12" fill="#1d2736" stroke="#33435a"/>
+<text x="180" y="33" class="h">your code</text><text x="180" y="54" class="m">src/*.cpp, src/*.c</text>
+<path d="M180 68 L 180 96" class="ln" marker-end="url(#ahv)"/>
+<rect x="90" y="100" width="180" height="62" rx="12" fill="#2a1f12" stroke="#7a4a12"/>
+<text x="180" y="126" class="h">safec++ / safecc</text><text x="180" y="147" class="m">as your compiler</text>
+<path d="M180 162 L 180 190" class="ln" marker-end="url(#ahv)"/>
+<rect x="90" y="194" width="180" height="62" rx="12" fill="#14261c" stroke="#2f6b44"/>
+<text x="180" y="220" class="h mono">app.o, app.exe</text><text x="180" y="241" class="m">with bounds checks</text>
 </svg>`, "/docs/install/", "Install", true)}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
