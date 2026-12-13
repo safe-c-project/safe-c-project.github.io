@@ -42,7 +42,7 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .intro{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
 .intro h2{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
 .intro p{color:var(--dim);font-size:18px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.grid>:last-child:nth-child(3n+2){grid-column:span 2}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.grid>:last-child{grid-column:span 2}
 .card{background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:260px;min-width:0;box-shadow:0 0 0 1px var(--line) inset}
 .card h3{margin:0;font-size:21px;letter-spacing:-.01em}
 .card p{margin:0;color:var(--dim);font-size:15.5px}
