@@ -188,7 +188,7 @@ ${card("Adopt it with no risk", "The analysis runs statically, without replacing
 <rect x="182" y="208" width="172" height="62" rx="12" fill="#2a1416" stroke="#7a2f36"/>
 <text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">no files generated</text>
 </svg>`, "/docs/install/", "Install", true)}
-${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++. Across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object (use a reference or an index) and a temporary of a class that holds a borrow, like leveldb's <code>Slice</code> (pass the reference or view itself).",
+${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
 ${card("Errors with a fix", "Every error points to the safe alternative, so a person or a coding agent can fix it in one step.",
   `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
