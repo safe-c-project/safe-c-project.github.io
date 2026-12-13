@@ -155,7 +155,11 @@ export const EXAMPLES_CSS = `
 .ex .ok{padding:0 18px 12px;font:13.5px ui-monospace,Menlo,monospace;color:#a7f3b5}
 .ex .ft{display:flex;justify-content:space-between;align-items:center;padding:0 18px 14px;font-size:14px}
 .ex .ft a{color:var(--lock)}
-.ex [hidden]{display:none}
+/* All slides share one grid cell, so the viewer is as tall as the tallest and the page does not jump. */
+.ex .slides{display:grid}
+.ex .slide{grid-area:1/1;display:flex;flex-direction:column}
+.ex .slide .ft{margin-top:auto}
+.ex .slide[hidden]{display:flex;visibility:hidden}
 `;
 
 export function examplesHtml(): string {
@@ -179,7 +183,7 @@ export function examplesHtml(): string {
   const dots = EXAMPLES.map((_, i) => `<button type="button" aria-label="Example ${i + 1}" aria-pressed="${i === 0}">${i + 1}</button>`).join("");
   return `<section class="ex" aria-label="Examples">
 <div class="hd"><b id="ex-title">${esc(EXAMPLES[0]!.title)}</b><span class="dots">${dots}</span><button type="button" class="nx">Next &rarr;</button></div>
-${slides}
+<div class="slides">${slides}</div>
 </section>
 <script>(()=>{const ex=document.currentScript.previousElementSibling,s=ex.querySelectorAll(".slide"),d=ex.querySelectorAll(".dots button"),t=${titles};let i=0;
 const go=n=>{i=(n+s.length)%s.length;s.forEach((e,k)=>e.hidden=k!==i);d.forEach((b,k)=>b.setAttribute("aria-pressed",k===i));ex.querySelector("#ex-title").textContent=t[i]};
