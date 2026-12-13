@@ -104,7 +104,7 @@ int main(void) {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // The playground's share link: #lang=<c|cpp>&code=<base64url of the UTF-8 source>.
-const share = (e: Example) => `/#lang=${e.lang}&code=${Buffer.from(e.code, "utf8").toString("base64url")}`;
+const share = (e: Example) => `/playground/#lang=${e.lang}&code=${Buffer.from(e.code, "utf8").toString("base64url")}`;
 
 function codeLines(e: Example): string {
   return e.code.split("\n").map((line, i) => {

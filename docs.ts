@@ -13,7 +13,7 @@ const md = (text: string) => Bun.markdown.html(text, { headings: { ids: true } }
 
 // README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
 const GUIDE: { slug: string; title: string; sections: string[] }[] = [
-  { slug: "intro", title: "Introduction", sections: ["Features", "Motivation", "Overview"] },
+  { slug: "", title: "Introduction", sections: ["Features", "Motivation", "Overview"] },
   { slug: "install", title: "Install", sections: ["How to try it"] },
   { slug: "how-it-works", title: "How it works", sections: ["How it works"] },
   { slug: "adopting", title: "Adopting", sections: ["Adopting"] },
@@ -132,14 +132,14 @@ function shell(p: Page, order: Page[]): string {
 <style>${CSS}</style>
 </head><body>
 <header class="top"><div class="in">
-<a class="brand" href="/docs/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""><span>Safe C and Safe C++</span></a>
-<nav><a href="/docs/" class="on">Docs</a><a href="/">Playground</a><a class="gh" href="${REPO}">${GH_ICON}GitHub</a></nav>
+<a class="brand" href="/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""><span>Safe C and Safe C++</span></a>
+<nav><a href="/docs/" class="on">Docs</a><a href="/playground/">Playground</a><a class="gh" href="${REPO}">${GH_ICON}GitHub</a></nav>
 </div></header>
 <div class="wrap"><details class="side"><summary>Menu</summary><div class="links">${side}</div></details>
 <script>if(matchMedia("(min-width:861px)").matches)document.querySelector("details.side").open=true</script>
 <main>${p.html}${pn}
 <div class="cta"><h2>Try it on your code</h2><p>See the errors in your browser, or run it next to your build with <code style="background:#13263b;color:#e6edf3">-fsyntax-only</code>.</p>
-<div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
+<div class="btns"><a class="btn go" href="/playground/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
 <div class="foot"><a href="${REPO}/${p.source.endsWith(".md") ? "edit" : "tree"}/main/${p.source}">Edit this page on GitHub</a><a href="${REPO}">Star the repo</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a></div>
 </main></div>
 </body></html>
@@ -179,7 +179,7 @@ export function buildDocs(repo: string, out: string): number {
       if (!part) throw new Error(`${GUIDE_SRC} has no "## ${s}" section`);
       return part;
     }).join("");
-    if (g.slug === "intro") {
+    if (g.slug === "") {
       // The README top minus what the landing page already shows (logos, title, tagline, screenshots).
       const rest0 = intro.replace(/^[\s\S]*?<\/h1>\s*<p>[\s\S]*?<\/p>/, "");
       const rest = rest0.replace(/<p align="center">\s*<img src="[^"]*error-c\.svg"[\s\S]*?<\/p>\s*/, "");
@@ -254,7 +254,7 @@ export function buildDocs(repo: string, out: string): number {
     mkdirSync(d, { recursive: true });
     writeFileSync(join(d, "index.html"), shell(p, order));
   }
-  // /docs/ itself is the landing page, not a docs page.
-  writeFileSync(join(dir, "index.html"), landingHtml());
-  return pages.length + 1;
+  // The landing page is the site root.
+  writeFileSync(join(out, "index.html"), landingHtml());
+  return pages.length;
 }

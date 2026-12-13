@@ -1,5 +1,6 @@
-// Builds the Safe C website into _site/: the playground (C and C++) at /, and the docs at /docs/ (docs.ts).
-// The docs live on GitHub; old /docs/ and /src/ links go there through 404.html.
+// Builds the Safe C website into _site/: the landing page at / (landing.ts), the docs at /docs/ (docs.ts)
+// and the playground (C and C++) at /playground/. Old playground addresses (/ with a share link, /play/)
+// forward there; old /docs/<name> and /src/ links without a page here go to GitHub through 404.html.
 //
 // Usage:
 //   bun build.ts <safe-c checkout> <playground dir> [--wasm <dir>] [--out <dir>]
@@ -7,7 +8,7 @@
 //
 // <safe-c checkout>  a checkout of github.com/safe-c-project/safe-c (main); only its safe-c-std
 //                    headers are used.
-// <playground dir>   playground/safe-c from the safe-c-playground branch; becomes /.
+// <playground dir>   playground/safe-c from the safe-c-playground branch; becomes /playground/.
 // --wasm <dir>       where clang.js and clang.wasm.gz are. Default: the playground dir if they
 //                    are there, else they are downloaded with gh from WASM_REPO's release.
 // --fetch-wasm <dir> only download clang.js and clang.wasm.gz into <dir> (used by CI).
@@ -56,18 +57,18 @@ function buildPlayground(playDir: string, wasmDir: string, out: string) {
   replace(/<h1>([^<]*)<\/h1>/,
     `<h1 style="display:flex;align-items:center;gap:8px"><img src="/img/safe-c.svg" alt="" width="28" height="28">$1</h1>`, "the <h1>");
   replace(/<a class="home" href="https:\/\/github\.com\/safe-c-project\/safe-c"/,
-    `<a href="/docs/" style="margin-left:auto;margin-right:14px;color:inherit;font-weight:600;text-decoration:none">Docs</a><a class="home" style="margin-left:0" href="https://github.com/safe-c-project/safe-c"`, "the GitHub link");
+    `<a href="/" style="margin-left:auto;margin-right:14px;color:inherit;font-weight:600;text-decoration:none">Home</a><a href="/docs/" style="margin-right:14px;color:inherit;font-weight:600;text-decoration:none">Docs</a><a class="home" style="margin-left:0" href="https://github.com/safe-c-project/safe-c"`, "the GitHub link");
   writeFileSync(join(out, "index.html"), html);
 }
 
 const redirectPage = (script: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Safe C</title>
 <script>${script}</script>
-</head><body><p>This page moved: <a href="/">the playground</a>, <a href="${SOURCE_REPO}">docs on GitHub</a>.</p></body></html>
+</head><body><p>This page moved: <a href="/playground/">the playground</a>, <a href="/docs/">the docs</a>.</p></body></html>
 `;
 
 // /play/ was the playground's address and its share links are /play/#lang=..&code=..: keep the hash.
-const PLAY_REDIRECT = redirectPage(`location.replace('/' + location.search + location.hash);`);
+const PLAY_REDIRECT = redirectPage(`location.replace('/playground/' + location.search + location.hash);`);
 
 // GitHub Pages serves this for any missing path. The old docs site had /docs/ (the README),
 // /docs/<name>/ (safe-c-docs/<name>.md) and /src/<repo path>/ (a source file): send each to GitHub.
@@ -78,7 +79,7 @@ let to = '/';
 if (p === '/docs') to = ${JSON.stringify(SOURCE_REPO)};
 else if (p.startsWith('/docs/')) to = repo + 'safe-c-docs/' + p.slice(6) + '.md';
 else if (p.startsWith('/src/')) to = repo + p.slice(5);
-else if (p === '/play' || p.startsWith('/play/')) to = '/';
+else if (p === '/play' || p.startsWith('/play/')) to = '/playground/';
 location.replace(to + location.hash);
 `);
 
@@ -110,7 +111,9 @@ function main(argv: string[]) {
   cpSync(join(here, "src", "img"), join(out, "img"), { recursive: true });
   writeFileSync(join(out, ".nojekyll"), "");
 
-  buildPlayground(playDir, wasmDir, out);
+  const play = join(out, "playground");
+  mkdirSync(play, { recursive: true });
+  buildPlayground(playDir, wasmDir, play);
   mkdirSync(join(out, "play"), { recursive: true });
   writeFileSync(join(out, "play", "index.html"), PLAY_REDIRECT);
   writeFileSync(join(out, "404.html"), NOT_FOUND);
@@ -118,9 +121,9 @@ function main(argv: string[]) {
   // The current safe-c-std headers: the playground writes them over the copies built into its wasm,
   // so a header change shows up without a multi-hour wasm rebuild.
   const std = readdirSync(join(repo, "safe-c-std")).filter((f) => f.endsWith(".h")).sort();
-  mkdirSync(join(out, "safe-c-std"), { recursive: true });
-  for (const h of std) cpSync(join(repo, "safe-c-std", h), join(out, "safe-c-std", h));
-  writeFileSync(join(out, "safe-c-std", "index.json"), JSON.stringify(std));
+  mkdirSync(join(play, "safe-c-std"), { recursive: true });
+  for (const h of std) cpSync(join(repo, "safe-c-std", h), join(play, "safe-c-std", h));
+  writeFileSync(join(play, "safe-c-std", "index.json"), JSON.stringify(std));
 
   const docs = buildDocs(repo, out);
   console.log(`built ${out}: playground, ${docs} docs pages, ${std.length} safe-c-std headers`);

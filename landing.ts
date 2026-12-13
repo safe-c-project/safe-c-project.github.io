@@ -103,20 +103,22 @@ export function landingHtml(): string {
 <title>Safe C and Safe C++: memory safety checked at compile time</title>
 <meta name="description" content="A static analyzer built into Clang that checks C and C++ for memory safety at compile time.">
 <meta name="theme-color" content="#0b0f15">
+<script>// The playground used to live here; its share links (/#lang=..&code=..) still do.
+if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + location.hash);</script>
 <style>${CSS}</style>
 </head><body>
 <div class="glow"></div>
 <nav class="top">
-<a class="brand" href="/docs/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""></a>
-<div class="links"><a href="/docs/intro/">Docs</a><a href="/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a></div>
+<a class="brand" href="/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""></a>
+<div class="links"><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a></div>
 <div class="right"><a class="gh" href="${REPO}" aria-label="GitHub">${GH_ICON}</a><a class="pill light sm" href="/docs/install/">Get started</a></div>
 </nav>
 
 <header class="hero">
 <div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
 <h1>Memory safe C and C++,<br><b>checked at compile time</b></h1>
-<p class="sub">A static analyzer built into Clang. Run it next to the compiler you use today, or compile with it.</p>
-<div class="ctas"><a class="pill light" href="/">Try it in the browser</a><a class="pill dark" href="/docs/install/">Get started</a></div>
+<p class="sub">A verifiably safe subset of ISO C and C++. Advanced analysis finds memory bugs at compile time, like Rust.</p>
+<div class="ctas"><a class="pill light" href="/playground/">Try it in the browser</a><a class="pill dark" href="/docs/install/">Get started</a></div>
 <div class="meta">Currently in alpha · Built on ISO C, ISO C++ and Clang</div>
 </header>
 
@@ -151,9 +153,9 @@ ${card("C too", "<code>safecc</code> checks C with ownership annotations like <c
 </div></section>
 
 <section class="end"><h2>Try it on your code</h2><p>See the errors in your browser, or run it next to your build.</p>
-<div class="ctas"><a class="pill light" href="/">Try it in the browser</a><a class="pill dark" href="/docs/intro/">Read the docs</a></div></section>
+<div class="ctas"><a class="pill light" href="/playground/">Try it in the browser</a><a class="pill dark" href="/docs/">Read the docs</a></div></section>
 
-<footer><a href="/docs/intro/">Docs</a><a href="/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
+<footer><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
 </div></main>
 </body></html>
 `;
