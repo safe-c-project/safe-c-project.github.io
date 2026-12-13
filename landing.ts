@@ -131,7 +131,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 <p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The best practices you'd normally push in code review (RAII, <code>std::span</code> over a pointer and a length, no use after move) are enforced by the compiler. Anything it can't prove safe is an error, and each error comes with a suggested fix.</p></div>
 
 <div class="grid">
-${card("A static analyzer first", "Add one step to CI. Your build and your compiler stay the same.",
+${card("Adopt it with no risk", "Run it as a static check in CI. Your build and your compiler stay the same, and nothing it finds can break them. You get a list of errors to work through at your own pace.",
   `<pre><span class="dim">$</span> safec++ -fsyntax-only src/*.cpp\n<span class="dim">$</span> safecc  -fsyntax-only src/*.c</pre>`, "/docs/install/", "Install")}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++: an index instead of a reference, a <code>std::span</code> instead of a pointer and a length.",
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
