@@ -42,7 +42,7 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .intro{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
 .intro h2{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
 .intro p{color:var(--dim);font-size:18px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.grid>:last-child:nth-child(3n+2){grid-column:span 2}
 .card{background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:260px;min-width:0;box-shadow:0 0 0 1px var(--line) inset}
 .card h3{margin:0;font-size:21px;letter-spacing:-.01em}
 .card p{margin:0;color:var(--dim);font-size:15.5px}
@@ -99,7 +99,7 @@ footer .lic{margin-left:auto}
   .intro{grid-template-columns:1fr;gap:14px}
   .intro h2{font-size:34px}
   /* minmax(0,1fr): a long code line scrolls inside its card instead of widening the page. */
-  .grid,.qs{grid-template-columns:minmax(0,1fr)}
+  .grid,.qs{grid-template-columns:minmax(0,1fr)}.grid>:last-child{grid-column:auto}
   .card.wide{grid-column:auto}
   .card{min-height:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -197,9 +197,7 @@ ${card("Evidence and proof", "The core logic is proven sound in Lean. The implem
   "/docs/evidence/", "See the evidence", true)}
 ${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
   `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
-${card("As fast as Rust", "Lifetimes, moves and threads are checked at compile time. At run time there are only the bounds checks the compiler can't prove away, and traps for a few kinds of undefined behavior.",
-  "", "/docs/performance/", "Performance")}
-${card("C too", "<code>safecc</code> checks C with ownership annotations like <code>_Owned</code> and <code>__counted_by</code>. They are macros, so the file still builds with any C compiler.",
+${card("Works on C code too", "To analyze C code, the Safe C project uses recent improvements in bounds checking and lifetime annotations, and adds new compiler-specific macros to express ownership. For example:",
   `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
 </div>
 
