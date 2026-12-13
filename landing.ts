@@ -63,6 +63,14 @@ section.quotes h2,section.end h2{font-size:38px;letter-spacing:-.02em;margin:0 0
 .q .who{margin-top:auto;color:var(--dim);font-size:14.5px}
 .q .who a{color:var(--text)}
 section.end{margin:100px auto 0;text-align:center;max-width:720px}
+section.next{margin:90px 0 0}
+section.next h2{font-size:30px;letter-spacing:-.02em;margin:0 0 20px}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.links a{display:block;background:var(--card);border:1px solid #243041;border-radius:18px;padding:18px 20px;color:#e8edf4;text-decoration:none}
+.links a:hover{border-color:#3a4a60}
+.links b{display:block;font-size:16px;margin-bottom:4px}
+.links span{color:#9aa7b8;font-size:14px;line-height:1.45}
+@media (max-width:900px){.links{grid-template-columns:minmax(0,1fr)}}
 section.end p{color:var(--dim);font-size:18px;margin:-10px 0 26px}
 section.end .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 footer{max-width:1140px;margin:90px auto 0;padding:28px 0 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:22px;font-size:14px;color:var(--dim)}
@@ -156,6 +164,15 @@ ${card("C too", "<code>safecc</code> checks C with ownership annotations like <c
 
 <section class="end"><h2>Try it on your code</h2><p>See the errors in your browser, or run it next to your build.</p>
 <div class="ctas"><a class="pill light" href="/playground/">Try it in the browser</a><a class="pill dark" href="/docs/">Read the docs</a></div></section>
+
+<section class="next"><h2>What's next</h2><div class="links">
+<a href="/docs/how-it-works/"><b>How it works →</b><span>The borrow checker, lifetimes, bounds and the rules behind them.</span></a>
+<a href="/docs/adoption-cxx/"><b>Adopting Safe C++ →</b><span>Move a C++ codebase over one file at a time.</span></a>
+<a href="/docs/adoption/"><b>Adopting Safe C →</b><span>Annotations and the order to add them in a C codebase.</span></a>
+<a href="/docs/comparison/"><b>Compared to other approaches →</b><span>Rust, Fil-C, Circle, profiles and more.</span></a>
+<a href="/docs/evidence/"><b>Evidence →</b><span>Real CVEs blocked, attack programs, Lean proofs, ported libraries.</span></a>
+<a href="/docs/faq/"><b>FAQ →</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
+</div></section>
 
 <footer><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
 </div></main>
