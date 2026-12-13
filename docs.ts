@@ -27,7 +27,7 @@ const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
   { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
-  { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"]] },
+  { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
 type Page = { slug: string; title: string; html: string; source: string };
@@ -80,11 +80,20 @@ img{max-width:100%;height:auto}
 .btn.go:hover{background:var(--lock2);color:#fff}
 .btn.alt{background:var(--blue);color:#fff}
 .btn.alt:hover{background:var(--blue2);color:#fff}
-.foot{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:30px 0 8px}
+.stats a{display:block;background:var(--navy);color:#fff;border-radius:12px;padding:18px 16px;text-decoration:none;text-align:center}
+.stats a:hover{background:#12355c;color:#fff}
+.stats b{display:block;font-size:30px;line-height:1.1;color:var(--lock)}
+.stats span{display:block;font-size:13.5px;color:#c9d6e4;margin-top:6px}
+.cta{margin-top:56px;background:var(--navy);color:#fff;border-radius:16px;padding:30px 28px;text-align:center}
+.cta h2{color:#fff;border:0;margin:0 0 6px;font-size:26px}
+.cta p{color:#c9d6e4;margin:0 0 18px}
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
 .foot a{color:var(--muted)}
 .next{display:flex;justify-content:space-between;gap:12px;margin-top:40px}
 .next a{text-decoration:none;font-weight:600}
 @media (max-width:860px){
+  .stats{grid-template-columns:repeat(2,1fr)}
   .wrap{grid-template-columns:minmax(0,1fr);gap:0}
   .side{position:static;max-height:none;padding:10px 0;border-bottom:1px solid var(--line)}
   .side summary{display:block;cursor:pointer;font-weight:650;color:var(--navy)}
@@ -125,7 +134,9 @@ function shell(p: Page, order: Page[]): string {
 <div class="wrap"><details class="side"><summary>Menu</summary><div class="links">${side}</div></details>
 <script>if(matchMedia("(min-width:861px)").matches)document.querySelector("details.side").open=true</script>
 <main>${p.html}${pn}
-<div class="foot"><a href="${REPO}/edit/main/${p.source}">Edit this page on GitHub</a><a href="${REPO}">Star the repo</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a></div>
+<div class="cta"><h2>Try it on your code</h2><p>See the errors in your browser, or run it next to your build with <code style="background:#13263b;color:#e6edf3">-fsyntax-only</code>.</p>
+<div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
+<div class="foot"><a href="${REPO}/${p.source.endsWith(".md") ? "edit" : "tree"}/main/${p.source}">Edit this page on GitHub</a><a href="${REPO}">Star the repo</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a></div>
 </main></div>
 </body></html>
 `;
@@ -169,7 +180,13 @@ export function buildDocs(repo: string, out: string): number {
       const rest = intro.replace(/^[\s\S]*?<\/h1>\s*<p>[\s\S]*?<\/p>/, "");
       html = `<div class="hero"><div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
 <h1>Safe C and Safe C++</h1><p class="tag">A Clang that refuses memory-unsafe C and C++ at compile time.</p>
-<div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>${rest}${html}`;
+<div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
+<div class="stats">
+<a href="/docs/evidence/"><b>21 / 21</b><span>real CVEs blocked</span></a>
+<a href="/docs/evidence/"><b>10,394</b><span>attack programs, 0 holes</span></a>
+<a href="/docs/evidence/"><b>46 / 46</b><span>rules proved in Lean</span></a>
+<a href="/docs/evidence/"><b>23</b><span>real libraries ported</span></a>
+</div>${rest}${html}`;
     } else if (g.sections.length === 1) {
       html = html.replace(/^<h2 id="([^"]+)">([\s\S]*?)<\/h2>/, `<h1 id="$1">$2</h1>`);
     } else {
@@ -186,6 +203,23 @@ export function buildDocs(repo: string, out: string): number {
     const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     const title = h1 ? h1[1]!.replace(/<[^>]+>/g, "") : name;
     pages.push({ slug: name, title, html, source: `safe-c-docs/${name}.md` });
+  }
+
+  const relDir = join(repo, "safe-c-docs", "releases");
+  if (existsSync(relDir)) {
+    const ver = (f: string) => f.match(/v(\d+)\.(\d+)\.(\d+)/)!.slice(1).map(Number);
+    const rels = readdirSync(relDir).filter((f) => /^safe-c-v\d+\.\d+\.\d+\.md$/.test(f))
+      .sort((a, b) => { const x = ver(a), y = ver(b); return y[0]! - x[0]! || y[1]! - x[1]! || y[2]! - x[2]!; });
+    const body = rels.map((f) => {
+      const tag = f.slice(0, -3), v = tag.replace("safe-c-", "");
+      // Each file has its own "What changed" heading; the version heading replaces it.
+      const html = md(readFileSync(join(relDir, f), "utf8")).replace(/<h2[^>]*>What changed<\/h2>\s*/, "");
+      // Sections inside a release sit one level under its version, with ids unique across releases.
+      const nested = html.replace(/<(\/?)h([2-5])( id="([^"]+)")?>/g, (_m, close, n, _i, id) =>
+        close ? `</h${+n + 1}>` : `<h${+n + 1}${id ? ` id="${v}-${id}"` : ""}>`);
+      return `<h2 id="${v}">${v} <a href="${REPO}/releases/tag/${tag}" style="font-size:15px;font-weight:400">release and downloads</a></h2>${nested}`;
+    }).join("");
+    pages.push({ slug: "changelog", title: "Changelog", html: `<h1>Changelog</h1>${body}`, source: "safe-c-docs/releases" });
   }
 
   // Rewrites one link found in a page whose source file is `source` (a repo path).
