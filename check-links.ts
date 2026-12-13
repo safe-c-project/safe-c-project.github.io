@@ -45,7 +45,8 @@ for (const page of pages) {
     const abs = path === "" ? pageUrl : path.startsWith("/") ? path : posix.join(posix.dirname(pageUrl + "x"), path);
     const file = target(abs);
     if (!file) { broken.push(`${relative(root, page)}: ${raw} (no such page)`); continue; }
-    if (hash && file.endsWith(".html") && !idsOf(file).has(decodeURIComponent(hash)))
+    // A fragment with key=value pairs is page state (the playground share link), not an anchor.
+    if (hash && !hash.includes("=") && file.endsWith(".html") && !idsOf(file).has(decodeURIComponent(hash)))
       broken.push(`${relative(root, page)}: ${raw} (no #${hash})`);
   }
 }

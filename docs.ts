@@ -4,6 +4,7 @@
 // anything else in the repo to GitHub.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
+import { EXAMPLES_CSS, examplesHtml } from "./examples";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -92,6 +93,7 @@ img{max-width:100%;height:auto}
 .foot a{color:var(--muted)}
 .next{display:flex;justify-content:space-between;gap:12px;margin-top:40px}
 .next a{text-decoration:none;font-weight:600}
+${EXAMPLES_CSS}
 @media (max-width:860px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .wrap{grid-template-columns:minmax(0,1fr);gap:0}
@@ -177,7 +179,9 @@ export function buildDocs(repo: string, out: string): number {
     }).join("");
     if (g.slug === "") {
       // The README's top (logos, title, quotes) becomes a hero; its logo row and h1 are replaced.
-      const rest = intro.replace(/^[\s\S]*?<\/h1>\s*<p>[\s\S]*?<\/p>/, "");
+      const rest0 = intro.replace(/^[\s\S]*?<\/h1>\s*<p>[\s\S]*?<\/p>/, "");
+      const rest = rest0.replace(/<p align="center">\s*<img src="[^"]*error-c\.svg"[\s\S]*?<\/p>\s*/, "");
+      if (rest === rest0) throw new Error("docs home: the README intro no longer has the error screenshots to replace");
       html = `<div class="hero"><div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
 <h1>Safe C and Safe C++</h1><p class="tag">A Clang that refuses memory-unsafe C and C++ at compile time.</p>
 <div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
@@ -186,7 +190,7 @@ export function buildDocs(repo: string, out: string): number {
 <a href="/docs/evidence/"><b>10,394</b><span>attack programs, 0 holes</span></a>
 <a href="/docs/evidence/"><b>46 / 46</b><span>rules proved in Lean</span></a>
 <a href="/docs/evidence/"><b>23</b><span>real libraries ported</span></a>
-</div>${rest}${html}`;
+</div>${examplesHtml()}${rest}${html}`;
     } else if (g.sections.length === 1) {
       html = html.replace(/^<h2 id="([^"]+)">([\s\S]*?)<\/h2>/, `<h1 id="$1">$2</h1>`);
     } else {
