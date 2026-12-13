@@ -195,7 +195,7 @@ ${card("Errors with a fix", "Every error points to the safe alternative, so a pe
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
   `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
   "/docs/evidence/", "See the evidence", true)}
-${card("One file at a time", "Checked and unchecked files link together. Code that can't be checked yet goes in <code>__unsafe</code>.",
+${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
   `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
 ${card("As fast as Rust", "Lifetimes, moves and threads are checked at compile time. At run time there are only the bounds checks the compiler can't prove away, and traps for a few kinds of undefined behavior.",
   "", "/docs/performance/", "Performance")}
