@@ -2,6 +2,7 @@
 // and every safe-c-docs/*.md becomes /docs/<name>/. The safe-c repo stays the one source; this only renders it.
 // Links are rewritten: README #anchors go to the page that holds them, safe-c-docs links to their pages,
 // anything else in the repo to GitHub.
+import { SEARCH_BUTTON, SEARCH_CSS, SEARCH_DIALOG, SEARCH_JS, sections, type Entry } from "./search";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { landingHtml } from "./landing";
@@ -127,11 +128,11 @@ function shell(p: Page, order: Page[]): string {
 <link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">
 <title>${esc(p.slug ? `${p.title} · Safe C and Safe C++` : "Safe C and Safe C++")}</title>
 <meta name="description" content="A Clang that refuses memory-unsafe C and C++ at compile time.">
-<style>${CSS}</style>
+<style>${CSS}${SEARCH_CSS}</style>
 </head><body>
 <header class="top"><div class="in">
 <a class="brand" href="/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""><span>Safe C and Safe C++</span></a>
-<nav><a href="/docs/" class="on">Docs</a><a href="/playground/">Playground</a><a class="gh" href="${REPO}">${GH_ICON}GitHub</a></nav>
+${SEARCH_BUTTON}<nav><a href="/docs/" class="on">Docs</a><a href="/playground/">Playground</a><a class="gh" href="${REPO}">${GH_ICON}GitHub</a></nav>
 </div></header>
 <div class="wrap"><details class="side"><summary>Menu</summary><div class="links">${side}</div></details>
 <script>if(matchMedia("(min-width:861px)").matches)document.querySelector("details.side").open=true</script>
@@ -140,6 +141,7 @@ function shell(p: Page, order: Page[]): string {
 <div class="btns"><a class="btn go" href="/docs/install/">Install</a><a class="btn alt" href="/playground/">Try it in the browser first</a></div></div>
 <div class="foot"><a href="${REPO}/${p.source.endsWith(".md") ? "edit" : "tree"}/main/${p.source}">Edit this page on GitHub</a><a href="${REPO}">Star the repo</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a></div>
 </main></div>
+${SEARCH_DIALOG}<script>${SEARCH_JS}</script>
 </body></html>
 `;
 }
@@ -247,12 +249,15 @@ export function buildDocs(repo: string, out: string): number {
     const idx = (s: string) => NAV.flatMap((g) => g.items.map(([x]) => x)).indexOf(s);
     return idx(a.slug) - idx(b.slug);
   });
+  const index: Entry[] = [];
   for (const p of pages) {
     p.html = anchors(p.html.replace(/\s(href|src)="([^"]*)"/g, (_, attr, v) => ` ${attr}="${esc(fix(v.replace(/&amp;/g, "&"), p.source))}"`));
     const d = p.slug ? join(dir, p.slug) : dir;
     mkdirSync(d, { recursive: true });
     writeFileSync(join(d, "index.html"), shell(p, order));
+    index.push(...sections(url(p.slug), p.title, p.html));
   }
+  writeFileSync(join(dir, "search.json"), JSON.stringify(index));
   // The landing page is the site root.
   writeFileSync(join(out, "index.html"), landingHtml());
   return pages.length;
