@@ -128,14 +128,14 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 
 <main class="panel"><div class="wrap">
 <div class="intro"><h2>Keep your language.<br>Lose the memory bugs.</h2>
-<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. Anything the compiler can't prove safe is an error, and the error says what to write instead.</p></div>
+<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. Anything the compiler can't prove safe is an error, and each error comes with a suggested fix.</p></div>
 
 <div class="grid">
 ${card("A static analyzer first", "Add one step to CI. Your build and your compiler stay the same.",
   `<pre><span class="dim">$</span> safec++ -fsyntax-only src/*.cpp\n<span class="dim">$</span> safecc  -fsyntax-only src/*.c</pre>`, "/docs/install/", "Install")}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++: an index instead of a reference, a <code>std::span</code> instead of a pointer and a length.",
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
-${card("Errors that say what to write", "Every refusal names the safe alternative, so a person or a coding agent can fix it in one step.",
+${card("Errors with a fix", "Every error points to the safe alternative, so a person or a coding agent can fix it in one step.",
   `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
 ${card("Proved, then attacked", "The rules are proved in Lean, then attacked with fuzzing, blind rounds, NIST's Juliet suite and real CVEs.",
   `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>10,394</b><span>attack programs, 0 holes</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
@@ -148,7 +148,7 @@ ${card("C too", "<code>safecc</code> checks C with ownership annotations like <c
   `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C", true)}
 </div>
 
-<section class="quotes"><h2>What people say</h2><div class="qs">
+<section class="quotes"><h2>From early users</h2><div class="qs">
 <div class="q"><p>"safecc uncovered 3 bugs after few hours annotating my code."</p><div class="who"><a href="${REPO}/issues/69#issuecomment-7457656270">Zabrane</a>, on their C code</div></div>
 <div class="q"><p>"I think this is very very promising and I found some problems in our code!"</p><div class="who"><a href="${REPO}/issues/79#issuecomment-7514944132">Martin Webrant</a>, running safec++ on his team's codebase</div></div>
 <div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
