@@ -37,7 +37,7 @@ header.hero{position:relative;z-index:1;text-align:center;padding:56px 24px 28px
 .hero .meta{margin-top:18px;font-size:14px;color:var(--dim)}
 .demo{position:relative;z-index:1;max-width:900px;margin:22px auto 0;padding:0 24px}
 .demo .ex{box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 1px var(--line)}
-main.panel{position:relative;z-index:1;margin-top:70px;background:var(--panel);border-radius:44px 44px 0 0;padding:90px 24px 40px}
+main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);border-radius:44px 44px 0 0;padding:90px 24px 40px}
 .wrap{max-width:1140px;margin:0 auto}
 .intro{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
 .intro h2{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
@@ -82,11 +82,11 @@ footer .lic{margin-left:auto}
   .card.wide{grid-column:auto}
   .card{min-height:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hero{padding:40px 18px 20px}
+  .hero{padding:28px 18px 8px}
   .hero h1{font-size:clamp(24px,7.4vw,36px)}
   .hero h1 span{white-space:nowrap}
   .card{padding:22px}
-  main.panel{border-radius:30px 30px 0 0;padding:56px 16px 30px;margin-top:60px}
+  main.panel{border-radius:30px 30px 0 0;padding:40px 16px 30px;margin-top:18px}
   .demo{padding:0 12px}
   .ex .hd{flex-wrap:wrap}
   .ex .dots{margin-left:0}
