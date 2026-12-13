@@ -4,7 +4,6 @@
 // anything else in the repo to GitHub.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { EXAMPLES_CSS } from "./examples";
 import { landingHtml } from "./landing";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
@@ -95,7 +94,6 @@ img{max-width:100%;height:auto}
 .foot a{color:var(--muted)}
 .next{display:flex;justify-content:space-between;gap:12px;margin-top:40px}
 .next a{text-decoration:none;font-weight:600}
-${EXAMPLES_CSS}
 @media (max-width:860px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .wrap{grid-template-columns:minmax(0,1fr);gap:0}
