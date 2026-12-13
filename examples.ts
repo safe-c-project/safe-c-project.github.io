@@ -156,7 +156,10 @@ export const EXAMPLES_CSS = `
 .ex .ft{display:flex;justify-content:space-between;align-items:center;padding:0 18px 14px;font-size:14px}
 .ex .ft a{color:var(--lock)}
 /* All slides share one grid cell, so the viewer is as tall as the tallest and the page does not jump. */
-.ex .slides{display:grid}
+.ex .slides{display:grid;grid-template-columns:minmax(0,1fr)}
+.ex .slide,.ex .out span{min-width:0}
+.ex .out span{overflow-wrap:anywhere}
+.ex pre{overflow-x:auto}
 .ex .slide{grid-area:1/1;display:flex;flex-direction:column}
 .ex .slide .ft{margin-top:auto}
 .ex .slide[hidden]{display:flex;visibility:hidden}

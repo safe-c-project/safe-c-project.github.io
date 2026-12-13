@@ -1,0 +1,160 @@
+// The landing page at /docs/: a dark product page (hero, the example viewer, a grid of what it does,
+// proof, quotes). The guide and reference pages keep the docs layout in docs.ts.
+// The numbers in the proof card come from the Evidence section of safe-c-docs/guide.md: update both together.
+import { EXAMPLES_CSS, examplesHtml } from "./examples";
+
+const REPO = "https://github.com/safe-c-project/safe-c";
+const GH_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>`;
+
+const CSS = `
+:root{--navy:#0b2540;--lock:#f7931e;--bg:#0b0f15;--panel:#121821;--card:#17202d;--line:#243145;--text:#eef2f7;--dim:#9aa7b8;--blue:#4f9be0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.glow{position:absolute;inset:0 0 auto 0;height:1100px;pointer-events:none;
+  background:radial-gradient(700px 420px at 50% 22%,rgba(0,89,156,.45),transparent 70%),radial-gradient(520px 320px at 78% 62%,rgba(247,147,30,.16),transparent 70%),radial-gradient(520px 320px at 18% 68%,rgba(101,154,210,.14),transparent 70%)}
+nav.top{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;gap:28px}
+nav.top .brand{display:flex;gap:6px;align-items:center;text-decoration:none;font-weight:700}
+nav.top .brand img{width:28px;height:28px}
+nav.top .links{display:flex;gap:24px;margin:0 auto;font-size:15px}
+nav.top .links a{text-decoration:none;color:var(--dim)}
+nav.top .links a:hover{color:#fff}
+nav.top .right{display:flex;align-items:center;gap:14px}
+nav.top .gh{display:flex;color:var(--dim)}
+nav.top .gh:hover{color:#fff}
+nav.top .gh svg{width:22px;height:22px;fill:currentColor}
+.pill{display:inline-block;border-radius:999px;padding:11px 24px;font-weight:600;font-size:15.5px;text-decoration:none;white-space:nowrap}
+.pill.light{background:#e9eef4;color:#0b0f15}
+.pill.light:hover{background:#fff}
+.pill.dark{background:#252e3b;color:#fff}
+.pill.dark:hover{background:#2f3a4a}
+.pill.sm{padding:8px 16px;font-size:14px}
+header.hero{position:relative;z-index:1;text-align:center;padding:56px 24px 28px;max-width:980px;margin:0 auto}
+.hero .logos img{width:86px;height:86px;margin:0 8px;filter:drop-shadow(0 10px 30px rgba(0,89,156,.5))}
+.hero h1{font-size:62px;line-height:1.08;letter-spacing:-.025em;font-weight:300;margin:26px 0 18px}
+.hero h1 b{font-weight:750}
+.hero p.sub{font-size:20px;color:var(--dim);max-width:640px;margin:0 auto 30px}
+.hero .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero .meta{margin-top:18px;font-size:14px;color:var(--dim)}
+.demo{position:relative;z-index:1;max-width:900px;margin:22px auto 0;padding:0 24px}
+.demo .ex{box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 1px var(--line)}
+main.panel{position:relative;z-index:1;margin-top:90px;background:var(--panel);border-radius:44px 44px 0 0;padding:90px 24px 40px}
+.wrap{max-width:1140px;margin:0 auto}
+.intro{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
+.intro h2{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+.intro p{color:var(--dim);font-size:18px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:260px;box-shadow:0 0 0 1px var(--line) inset}
+.card h3{margin:0;font-size:21px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--dim);font-size:15.5px}
+.card .go{margin-top:auto;font-weight:600;text-decoration:none;font-size:15px}
+.card .go:hover{color:var(--lock)}
+.card pre{margin:4px 0 0;background:#0d141e;border-radius:12px;padding:12px 14px;font:13px/1.55 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d7dee8}
+.card .del{color:#ff9b9b}.card .add{color:#8ee49a}.card .err{color:#ff9b9b}.card .dim{color:#7d8a9c}
+.card.wide{grid-column:span 2}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+.stats div{background:#0d141e;border-radius:14px;padding:14px 10px;text-align:center}
+.stats b{display:block;font-size:28px;color:var(--lock);letter-spacing:-.01em}
+.stats span{font-size:13px;color:var(--dim)}
+section.quotes{margin-top:90px}
+section.quotes h2,section.end h2{font-size:38px;letter-spacing:-.02em;margin:0 0 26px}
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.q{background:var(--card);border-radius:24px;padding:26px;box-shadow:0 0 0 1px var(--line) inset;display:flex;flex-direction:column;gap:16px}
+.q p{margin:0;font-size:17px;line-height:1.5}
+.q .who{margin-top:auto;color:var(--dim);font-size:14.5px}
+.q .who a{color:var(--text)}
+section.end{margin:100px auto 0;text-align:center;max-width:720px}
+section.end p{color:var(--dim);font-size:18px;margin:-10px 0 26px}
+section.end .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+footer{max-width:1140px;margin:90px auto 0;padding:28px 0 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:22px;font-size:14px;color:var(--dim)}
+footer a{text-decoration:none;color:var(--dim)}
+footer a:hover{color:#fff}
+footer .lic{margin-left:auto}
+${EXAMPLES_CSS}
+@media (max-width:900px){
+  nav.top .links{display:none}
+  nav.top .right{margin-left:auto}
+  .hero h1{font-size:40px}
+  .hero p.sub{font-size:17.5px}
+  .hero .logos img{width:66px;height:66px}
+  .intro{grid-template-columns:1fr;gap:14px}
+  .intro h2{font-size:34px}
+  .grid,.qs{grid-template-columns:1fr}
+  .card.wide{grid-column:auto}
+  .card{min-height:0}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  main.panel{border-radius:30px 30px 0 0;padding:56px 16px 30px;margin-top:60px}
+  .demo{padding:0 12px}
+  .ex .hd{flex-wrap:wrap}
+  .ex .dots{margin-left:0}
+  footer .lic{margin-left:0}
+}
+`;
+
+const card = (title: string, body: string, visual: string, href: string, cta: string, wide = false) =>
+  `<div class="card${wide ? " wide" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta} &rarr;</a></div>`;
+
+export function landingHtml(): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">
+<title>Safe C and Safe C++: memory safety checked at compile time</title>
+<meta name="description" content="A static analyzer built into Clang that checks C and C++ for memory safety at compile time.">
+<meta name="theme-color" content="#0b0f15">
+<style>${CSS}</style>
+</head><body>
+<div class="glow"></div>
+<nav class="top">
+<a class="brand" href="/docs/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""></a>
+<div class="links"><a href="/docs/intro/">Docs</a><a href="/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a></div>
+<div class="right"><a class="gh" href="${REPO}" aria-label="GitHub">${GH_ICON}</a><a class="pill light sm" href="/docs/install/">Get started</a></div>
+</nav>
+
+<header class="hero">
+<div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
+<h1>Memory safe C and C++,<br><b>checked at compile time</b></h1>
+<p class="sub">A static analyzer built into Clang. Run it next to the compiler you use today, or compile with it.</p>
+<div class="ctas"><a class="pill light" href="/">Try it in the browser</a><a class="pill dark" href="/docs/install/">Get started</a></div>
+<div class="meta">Currently in alpha · Built on ISO C, ISO C++ and Clang</div>
+</header>
+
+<div class="demo">${examplesHtml()}</div>
+
+<main class="panel"><div class="wrap">
+<div class="intro"><h2>Keep your language.<br>Lose the memory bugs.</h2>
+<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. Anything the compiler can't prove safe is an error, and the error says what to write instead.</p></div>
+
+<div class="grid">
+${card("A static analyzer first", "Add one step to CI. Your build and your compiler stay the same.",
+  `<pre><span class="dim">$</span> safec++ -fsyntax-only src/*.cpp\n<span class="dim">$</span> safecc  -fsyntax-only src/*.c</pre>`, "/docs/install/", "Install")}
+${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++: an index instead of a reference, a <code>std::span</code> instead of a pointer and a length.",
+  `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
+${card("Errors that say what to write", "Every refusal names the safe alternative, so a person or a coding agent can fix it in one step.",
+  `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
+${card("Proved, then attacked", "The rules are proved in Lean, then attacked with fuzzing, blind rounds, NIST's Juliet suite and real CVEs.",
+  `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>10,394</b><span>attack programs, 0 holes</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
+  "/docs/evidence/", "See the evidence", true)}
+${card("One file at a time", "Checked and unchecked files link together. Code that can't be checked yet goes in <code>__unsafe</code>.",
+  `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
+${card("Costs what Rust costs", "Lifetimes, moves and threads are checked at compile time. At run time there are only the bounds checks the compiler can't prove away, and traps for a few kinds of undefined behavior.",
+  "", "/docs/performance/", "Performance")}
+${card("C too", "<code>safecc</code> checks C with ownership annotations like <code>_Owned</code> and <code>__counted_by</code>. They are macros, so the file still builds with any C compiler.",
+  `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C", true)}
+</div>
+
+<section class="quotes"><h2>What people say</h2><div class="qs">
+<div class="q"><p>"safecc uncovered 3 bugs after few hours annotating my code."</p><div class="who"><a href="${REPO}/issues/69#issuecomment-7457656270">Zabrane</a>, on their C code</div></div>
+<div class="q"><p>"I think this is very very promising and I found some problems in our code!"</p><div class="who"><a href="${REPO}/issues/79#issuecomment-7514944132">Martin Webrant</a>, running safec++ on his team's codebase</div></div>
+<div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
+</div></section>
+
+<section class="end"><h2>Try it on your code</h2><p>See the errors in your browser, or run it next to your build.</p>
+<div class="ctas"><a class="pill light" href="/">Try it in the browser</a><a class="pill dark" href="/docs/intro/">Read the docs</a></div></section>
+
+<footer><a href="/docs/intro/">Docs</a><a href="/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
+</div></main>
+</body></html>
+`;
+}

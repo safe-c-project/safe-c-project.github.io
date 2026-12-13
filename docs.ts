@@ -4,7 +4,8 @@
 // anything else in the repo to GitHub.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { EXAMPLES_CSS, examplesHtml } from "./examples";
+import { EXAMPLES_CSS } from "./examples";
+import { landingHtml } from "./landing";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -12,7 +13,7 @@ const md = (text: string) => Bun.markdown.html(text, { headings: { ids: true } }
 
 // README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
 const GUIDE: { slug: string; title: string; sections: string[] }[] = [
-  { slug: "", title: "Overview", sections: ["Features", "Motivation", "Overview"] },
+  { slug: "intro", title: "Introduction", sections: ["Features", "Motivation", "Overview"] },
   { slug: "install", title: "Install", sections: ["How to try it"] },
   { slug: "how-it-works", title: "How it works", sections: ["How it works"] },
   { slug: "adopting", title: "Adopting", sections: ["Adopting"] },
@@ -178,21 +179,12 @@ export function buildDocs(repo: string, out: string): number {
       if (!part) throw new Error(`${GUIDE_SRC} has no "## ${s}" section`);
       return part;
     }).join("");
-    if (g.slug === "") {
-      // The README's top (logos, title, quotes) becomes a hero; its logo row and h1 are replaced.
+    if (g.slug === "intro") {
+      // The README top minus what the landing page already shows (logos, title, tagline, screenshots).
       const rest0 = intro.replace(/^[\s\S]*?<\/h1>\s*<p>[\s\S]*?<\/p>/, "");
       const rest = rest0.replace(/<p align="center">\s*<img src="[^"]*error-c\.svg"[\s\S]*?<\/p>\s*/, "");
-      if (rest === rest0) throw new Error("docs home: the README intro no longer has the error screenshots to replace");
-      html = `<div class="hero"><div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
-<div class="badge">Currently in alpha · Built on ISO C, ISO C++ and Clang</div>
-<h1>Safe C and Safe C++</h1><p class="tag">A static analyzer that checks C and C++ for memory safety at compile time. Run it next to the compiler you use today, or compile with it.</p>
-<div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
-<div class="stats">
-<a href="/docs/evidence/"><b>21 / 21</b><span>real CVEs blocked</span></a>
-<a href="/docs/evidence/"><b>10,394</b><span>attack programs, 0 holes</span></a>
-<a href="/docs/evidence/"><b>46 / 46</b><span>rules proved in Lean</span></a>
-<a href="/docs/evidence/"><b>23</b><span>real libraries ported</span></a>
-</div>${examplesHtml()}${rest}${html}`;
+      if (rest === rest0) throw new Error("docs intro: the README intro no longer has the error screenshots to drop");
+      html = `<h1>Introduction</h1>${rest}${html}`;
     } else if (g.sections.length === 1) {
       html = html.replace(/^<h2 id="([^"]+)">([\s\S]*?)<\/h2>/, `<h1 id="$1">$2</h1>`);
     } else {
@@ -262,5 +254,7 @@ export function buildDocs(repo: string, out: string): number {
     mkdirSync(d, { recursive: true });
     writeFileSync(join(d, "index.html"), shell(p, order));
   }
-  return pages.length;
+  // /docs/ itself is the landing page, not a docs page.
+  writeFileSync(join(dir, "index.html"), landingHtml());
+  return pages.length + 1;
 }
