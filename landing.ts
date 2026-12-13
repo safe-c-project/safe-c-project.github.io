@@ -128,7 +128,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 
 <main class="panel"><div class="wrap">
 <div class="intro"><h2>Keep your language.<br>Lose the memory bugs.</h2>
-<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. Anything the compiler can't prove safe is an error, and each error comes with a suggested fix.</p></div>
+<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The best practices you'd normally push in code review (RAII, <code>std::span</code> over a pointer and a length, no use after move) are enforced by the compiler. Anything it can't prove safe is an error, and each error comes with a suggested fix.</p></div>
 
 <div class="grid">
 ${card("A static analyzer first", "Add one step to CI. Your build and your compiler stay the same.",
