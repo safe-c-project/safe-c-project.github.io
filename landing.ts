@@ -90,6 +90,8 @@ footer{max-width:1140px;margin:90px auto 0;padding:28px 0 10px;border-top:1px so
 footer a{text-decoration:none;color:var(--dim)}
 footer a:hover{color:#fff}
 footer .lic{margin-left:auto}
+footer .about{flex-basis:100%;margin:0 0 4px;font-size:15px;color:#c9d6e4}
+footer .about a{color:#fff;text-decoration:underline;text-underline-offset:2px}
 @media (max-width:900px){
   nav.top .links{display:none}
   nav.top .right{margin-left:auto}
@@ -219,7 +221,7 @@ ${card("Works on C code too", "To analyze C code, the Safe C project uses recent
 <a href="/docs/faq/"><b>FAQ</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
 </div></section>
 
-<footer><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
+<footer><p class="about">Made by Chad Smith, creator of <a href="https://github.com/cs01/gdbgui">gdbgui</a> and <a href="https://github.com/pypa/pipx">pipx</a>. Follow me on <a href="https://github.com/cs01">GitHub</a> and <a href="https://x.com/cs01_software">X</a>.</p><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
 </div></main>
 </body></html>
 `;
