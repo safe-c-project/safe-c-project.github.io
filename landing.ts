@@ -192,7 +192,7 @@ ${card("A subset, not a new language", "Most fixes are small rewrites into plain
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
 ${card("Errors with a fix", "Every error points to the safe alternative, so a person or a coding agent can fix it in one step.",
   `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
-${card("Proved, then attacked", "The rules are proved in Lean, then attacked with fuzzing, NIST's Juliet suite and real CVEs.",
+${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
   `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
   "/docs/evidence/", "See the evidence", true)}
 ${card("One file at a time", "Checked and unchecked files link together. Code that can't be checked yet goes in <code>__unsafe</code>.",
