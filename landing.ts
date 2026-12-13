@@ -143,19 +143,18 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 <h1><span>Memory safe C and C++,</span><br><b><span>checked at compile time</span></b></h1>
 <p class="sub">A verifiably safe subset of ISO C and C++. Advanced analysis finds memory bugs at compile time, like Rust.</p>
 <div class="ctas"><a class="pill light" href="/playground/">Try it in the browser</a><a class="pill dark" href="/docs/install/">Get started</a></div>
-<div class="meta">Currently in alpha · Built on ISO C, ISO C++ and Clang</div>
+<div class="meta">Alpha · Built on Clang</div>
 </header>
 
 
 <main class="panel"><div class="wrap">
 <figure class="bs"><blockquote>&ldquo;Within C++, there is a much smaller and cleaner language struggling to get out.&rdquo;</blockquote>
-<figcaption>Bjarne Stroustrup, <cite>The Design and Evolution of C++</cite></figcaption>
-<p>Safe C++ is our take on that smaller language, the part of C++ a compiler can check.</p></figure>
+<figcaption>Bjarne Stroustrup, <cite>The Design and Evolution of C++</cite></figcaption></figure>
 <div class="intro"><h2>Keep your language.<br>Lose the memory bugs.</h2>
-<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The best practices you'd normally push in code review (RAII, <code>std::span</code> over a pointer and a length, no use after move) are enforced by the compiler. Anything it can't prove safe is an error, and each error comes with a suggested fix.</p></div>
+<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The best practices you'd normally push in code review (RAII, <code>std::span</code> over a pointer and a length, no use after move) are enforced by the compiler. The compiler rejects unsafe code and guides you to a correct, safe replacement.</p></div>
 
 <div class="grid">
-${card("Adopt it with no risk", "Run it as a static check in CI. Your build and your compiler stay the same, and nothing it finds can break them. You get a list of errors to work through at your own pace.",
+${card("Adopt it with no risk", "The analysis runs statically, without replacing your existing toolchain. Run it locally or in CI to get a list of errors, and work through them at your own pace.",
   `<svg class="pipe h" viewBox="0 0 720 230" role="img" aria-label="Your source goes to two compilers. Your usual compiler builds the same object files and binaries as before. safec++ only reads the code and prints errors. No files are generated.">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b82"/></marker></defs>
 <rect x="10" y="80" width="150" height="70" rx="12" fill="#1d2736" stroke="#33435a"/>
