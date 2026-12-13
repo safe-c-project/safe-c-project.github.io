@@ -116,7 +116,7 @@ footer .lic{margin-left:auto}
 `;
 
 const card = (title: string, body: string, visual: string, href: string, cta: string, wide = false) =>
-  `<div class="card${wide ? " wide" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta} &rarr;</a></div>`;
+  `<div class="card${wide ? " wide" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta}</a></div>`;
 
 export function landingHtml(): string {
   return `<!doctype html>
@@ -214,12 +214,12 @@ ${card("C too", "<code>safecc</code> checks C with ownership annotations like <c
 <div class="ctas"><a class="pill light" href="/docs/install/">Install</a><a class="pill dark" href="/playground/">Try it in the browser first</a></div></section>
 
 <section class="next"><h2>What's next</h2><div class="links">
-<a href="/docs/how-it-works/"><b>How it works →</b><span>The borrow checker, lifetimes, bounds and the rules behind them.</span></a>
-<a href="/docs/adoption-cxx/"><b>Adopting Safe C++ →</b><span>Move a C++ codebase over one file at a time.</span></a>
-<a href="/docs/adoption/"><b>Adopting Safe C →</b><span>Annotations and the order to add them in a C codebase.</span></a>
-<a href="/docs/comparison/"><b>Compared to other approaches →</b><span>Rust, Fil-C, Circle, profiles and more.</span></a>
-<a href="/docs/evidence/"><b>Evidence →</b><span>Real CVEs blocked, NIST Juliet, Lean proofs, ported libraries.</span></a>
-<a href="/docs/faq/"><b>FAQ →</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
+<a href="/docs/how-it-works/"><b>How it works</b><span>The borrow checker, lifetimes, bounds and the rules behind them.</span></a>
+<a href="/docs/adoption-cxx/"><b>Adopting Safe C++</b><span>Move a C++ codebase over one file at a time.</span></a>
+<a href="/docs/adoption/"><b>Adopting Safe C</b><span>Annotations and the order to add them in a C codebase.</span></a>
+<a href="/docs/comparison/"><b>Compared to other approaches</b><span>Rust, Fil-C, Circle, profiles and more.</span></a>
+<a href="/docs/evidence/"><b>Evidence</b><span>Real CVEs blocked, NIST Juliet, Lean proofs, ported libraries.</span></a>
+<a href="/docs/faq/"><b>FAQ</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
 </div></section>
 
 <footer><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>

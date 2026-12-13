@@ -119,7 +119,7 @@ function shell(p: Page, order: Page[]): string {
     `<a href="${url(s)}"${s === p.slug ? ' class="on"' : ""}>${esc(t)}</a>`).join("")).join("");
   const i = order.findIndex((o) => o.slug === p.slug);
   const prev = i > 0 ? order[i - 1] : undefined, next = i >= 0 ? order[i + 1] : undefined;
-  const pn = i < 0 ? "" : `<div class="next"><span>${prev ? `<a href="${url(prev.slug)}">&larr; ${esc(prev.title)}</a>` : ""}</span><span>${next ? `<a href="${url(next.slug)}">${esc(next.title)} &rarr;</a>` : ""}</span></div>`;
+  const pn = i < 0 ? "" : `<div class="next"><span>${prev ? `<a href="${url(prev.slug)}">Previous: ${esc(prev.title)}</a>` : ""}</span><span>${next ? `<a href="${url(next.slug)}">Next: ${esc(next.title)}</a>` : ""}</span></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
