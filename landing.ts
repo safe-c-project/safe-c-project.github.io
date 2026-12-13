@@ -90,8 +90,10 @@ footer{max-width:1140px;margin:90px auto 0;padding:28px 0 10px;border-top:1px so
 footer a{text-decoration:none;color:var(--dim)}
 footer a:hover{color:#fff}
 footer .lic{margin-left:auto}
-footer .about{flex-basis:100%;margin:0 0 4px;font-size:15px;color:#c9d6e4}
-footer .about a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+section.aboutme{margin:90px 0 0;max-width:760px}
+section.aboutme h2{font-size:30px;letter-spacing:-.02em;margin:0 0 16px}
+section.aboutme p{font-size:17px;line-height:1.7;color:#c9d6e4;margin:0}
+section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:900px){
   nav.top .links{display:none}
   nav.top .right{margin-left:auto}
@@ -221,7 +223,9 @@ ${card("Works on C code too", "To analyze C code, the Safe C project uses recent
 <a href="/docs/faq/"><b>FAQ</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
 </div></section>
 
-<footer><p class="about">Made by Chad Smith, LLVM contributor and creator of <a href="https://github.com/cs01/gdbgui">gdbgui</a> and <a href="https://github.com/pypa/pipx">pipx</a>. I created it after over a decade of frustration and unease shipping C and C++ for avionics, and at scale at Meta. This is the experience I always felt C and C++ developers deserved, and I am thrilled to finally deliver it. Thanks for checking this project out. Please consider <a href="https://github.com/safe-c-project/safe-c/issues">filing issues</a> to improve things or to share success stories; I'd love to hear both. If you would like to follow me, I can be found on <a href="https://github.com/cs01">GitHub</a> and <a href="https://x.com/cs01_software">X</a>.</p><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
+<section class="aboutme"><h2>About</h2><p>Made by Chad Smith, LLVM contributor and creator of <a href="https://github.com/cs01/gdbgui">gdbgui</a> and <a href="https://github.com/pypa/pipx">pipx</a>. I created it after over a decade of frustration and unease shipping C and C++ for avionics, and at scale at Meta. This is the experience I always felt C and C++ developers deserved, and I am thrilled to finally deliver it. Thanks for checking this project out. Please consider <a href="https://github.com/safe-c-project/safe-c/issues">filing issues</a> to improve things or to share success stories; I'd love to hear both. If you would like to follow me, I can be found on <a href="https://github.com/cs01">GitHub</a> and <a href="https://x.com/cs01_software">X</a>.</p></section>
+
+<footer><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
 </div></main>
 </body></html>
 `;
