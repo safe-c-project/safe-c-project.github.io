@@ -73,7 +73,8 @@ th{background:var(--code);color:var(--navy)}
 img{max-width:100%;height:auto}
 .hero{text-align:center;padding:26px 0 10px}
 .hero .logos img{width:92px;height:92px;margin:0 6px}
-.hero h1{font-size:40px;margin:14px 0 8px}
+.hero h1{font-size:40px;margin:6px 0 8px}
+.hero .badge{display:inline-block;margin-top:14px;font-size:14px;color:var(--muted);letter-spacing:.02em}
 .hero .tag{font-size:19px;color:var(--muted);max-width:640px;margin:0 auto 22px}
 .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
 .btn{display:inline-block;padding:10px 20px;border-radius:8px;font-weight:650;text-decoration:none}
@@ -183,7 +184,8 @@ export function buildDocs(repo: string, out: string): number {
       const rest = rest0.replace(/<p align="center">\s*<img src="[^"]*error-c\.svg"[\s\S]*?<\/p>\s*/, "");
       if (rest === rest0) throw new Error("docs home: the README intro no longer has the error screenshots to replace");
       html = `<div class="hero"><div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
-<h1>Safe C and Safe C++</h1><p class="tag">A Clang that refuses memory-unsafe C and C++ at compile time.</p>
+<div class="badge">Currently in alpha · Built on ISO C, ISO C++ and Clang</div>
+<h1>Safe C and Safe C++</h1><p class="tag">A static analyzer that checks C and C++ for memory safety at compile time. Run it next to the compiler you use today, or compile with it.</p>
 <div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>
 <div class="stats">
 <a href="/docs/evidence/"><b>21 / 21</b><span>real CVEs blocked</span></a>
