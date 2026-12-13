@@ -136,7 +136,7 @@ function shell(p: Page, order: Page[]): string {
 <div class="wrap"><details class="side"><summary>Menu</summary><div class="links">${side}</div></details>
 <script>if(matchMedia("(min-width:861px)").matches)document.querySelector("details.side").open=true</script>
 <main>${p.html}${pn}
-<div class="cta"><h2>Try it on your code</h2><p>Install it and run <code style="background:#13263b;color:#e6edf3">safec++ -fsyntax-only</code> next to your build. Nothing in your build changes.</p>
+<div class="cta"><h2>Try it on your code</h2><p>Try it with no change to your existing toolchain and no risk. Install it and run <code style="background:#13263b;color:#e6edf3">safec++ -fsyntax-only</code> for C++ and <code style="background:#13263b;color:#e6edf3">safecc -fsyntax-only</code> for C.</p>
 <div class="btns"><a class="btn go" href="/docs/install/">Install</a><a class="btn alt" href="/playground/">Try it in the browser first</a></div></div>
 <div class="foot"><a href="${REPO}/${p.source.endsWith(".md") ? "edit" : "tree"}/main/${p.source}">Edit this page on GitHub</a><a href="${REPO}">Star the repo</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a></div>
 </main></div>

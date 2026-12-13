@@ -207,10 +207,10 @@ ${card("Works on C code too", "To analyze C code, the Safe C project uses recent
 <div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
 </div></section>
 
-<section class="end"><h2>Try it on your code</h2><p>Install it and run <code>safec++ -fsyntax-only</code> next to your build. Nothing in your build changes.</p>
+<section class="end"><h2>Try it on your code</h2><p>Try it with no change to your existing toolchain and no risk. Install it and run <code>safec++ -fsyntax-only</code> for C++ and <code>safecc -fsyntax-only</code> for C.</p>
 <div class="ctas"><a class="pill light" href="/docs/install/">Install</a><a class="pill dark" href="/playground/">Try it in the browser first</a></div></section>
 
-<section class="next"><h2>What's next</h2><div class="links">
+<section class="next"><h2>What's next?</h2><div class="links">
 <a href="/docs/how-it-works/"><b>How it works</b><span>The borrow checker, lifetimes, bounds and the rules behind them.</span></a>
 <a href="/docs/adoption-cxx/"><b>Adopting Safe C++</b><span>Move a C++ codebase over one file at a time.</span></a>
 <a href="/docs/adoption/"><b>Adopting Safe C</b><span>Annotations and the order to add them in a C codebase.</span></a>
