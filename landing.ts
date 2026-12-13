@@ -43,8 +43,8 @@ main.panel{position:relative;z-index:1;margin-top:90px;background:var(--panel);b
 .intro{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
 .intro h2{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
 .intro p{color:var(--dim);font-size:18px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.card{background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:260px;box-shadow:0 0 0 1px var(--line) inset}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:260px;min-width:0;box-shadow:0 0 0 1px var(--line) inset}
 .card h3{margin:0;font-size:21px;letter-spacing:-.01em}
 .card p{margin:0;color:var(--dim);font-size:15.5px}
 .card .go{margin-top:auto;font-weight:600;text-decoration:none;font-size:15px}
@@ -58,7 +58,7 @@ main.panel{position:relative;z-index:1;margin-top:90px;background:var(--panel);b
 .stats span{font-size:13px;color:var(--dim)}
 section.quotes{margin-top:90px}
 section.quotes h2,section.end h2{font-size:38px;letter-spacing:-.02em;margin:0 0 26px}
-.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .q{background:var(--card);border-radius:24px;padding:26px;box-shadow:0 0 0 1px var(--line) inset;display:flex;flex-direction:column;gap:16px}
 .q p{margin:0;font-size:17px;line-height:1.5}
 .q .who{margin-top:auto;color:var(--dim);font-size:14.5px}
@@ -79,10 +79,15 @@ ${EXAMPLES_CSS}
   .hero .logos img{width:66px;height:66px}
   .intro{grid-template-columns:1fr;gap:14px}
   .intro h2{font-size:34px}
-  .grid,.qs{grid-template-columns:1fr}
+  /* minmax(0,1fr): a long code line scrolls inside its card instead of widening the page. */
+  .grid,.qs{grid-template-columns:minmax(0,1fr)}
   .card.wide{grid-column:auto}
   .card{min-height:0}
-  .stats{grid-template-columns:repeat(2,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero{padding:40px 18px 20px}
+  .hero h1{font-size:clamp(24px,7.4vw,36px)}
+  .hero h1 span{white-space:nowrap}
+  .card{padding:22px}
   main.panel{border-radius:30px 30px 0 0;padding:56px 16px 30px;margin-top:60px}
   .demo{padding:0 12px}
   .ex .hd{flex-wrap:wrap}
@@ -116,7 +121,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 
 <header class="hero">
 <div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
-<h1>Memory safe C and C++,<br><b>checked at compile time</b></h1>
+<h1><span>Memory safe C and C++,</span><br><b><span>checked at compile time</span></b></h1>
 <p class="sub">A verifiably safe subset of ISO C and C++. Advanced analysis finds memory bugs at compile time, like Rust.</p>
 <div class="ctas"><a class="pill light" href="/playground/">Try it in the browser</a><a class="pill dark" href="/docs/install/">Get started</a></div>
 <div class="meta">Currently in alpha · Built on ISO C, ISO C++ and Clang</div>
