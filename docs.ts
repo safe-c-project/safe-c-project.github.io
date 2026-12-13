@@ -140,8 +140,11 @@ export function buildDocs(repo: string, out: string): number {
   mkdirSync(dir, { recursive: true });
   cpSync(join(repo, "safe-c-docs", "assets"), join(dir, "assets"), { recursive: true });
 
-  // Render the whole README once so heading ids are deduplicated exactly as GitHub does (#safe-c-1).
-  const readme = md(readFileSync(join(repo, "README.md"), "utf8"));
+  // The long guide: safe-c-docs/guide.md (the README is a short storefront that links here); older
+  // checkouts keep it all in README.md. Rendered whole once so heading ids are deduplicated exactly
+  // as GitHub does (#safe-c-1).
+  const GUIDE_SRC = existsSync(join(repo, "safe-c-docs", "guide.md")) ? "safe-c-docs/guide.md" : "README.md";
+  const readme = md(readFileSync(join(repo, GUIDE_SRC), "utf8"));
   const parts = readme.split(/(?=<h2 id=")/);
   const intro = parts.shift()!;
   const byTitle = new Map<string, string>();
@@ -151,14 +154,14 @@ export function buildDocs(repo: string, out: string): number {
   }
   for (const t of byTitle.keys())
     if (!DROPPED.has(t) && !GUIDE.some((g) => g.sections.includes(t)))
-      throw new Error(`README section "${t}" is on no docs page: add it to GUIDE in docs.ts or to DROPPED`);
+      throw new Error(`${GUIDE_SRC} section "${t}" is on no docs page: add it to GUIDE in docs.ts or to DROPPED`);
 
   const pages: Page[] = [];
   const idPage = new Map<string, string>(); // README heading id -> page slug
   for (const g of GUIDE) {
     let html = g.sections.map((s) => {
       const part = byTitle.get(s);
-      if (!part) throw new Error(`README has no "## ${s}" section`);
+      if (!part) throw new Error(`${GUIDE_SRC} has no "## ${s}" section`);
       return part;
     }).join("");
     if (g.slug === "") {
@@ -173,10 +176,10 @@ export function buildDocs(repo: string, out: string): number {
       html = `<h1>${esc(g.title)}</h1>${html}`;
     }
     for (const m of html.matchAll(/\sid="([^"]+)"/g)) if (!idPage.has(m[1]!)) idPage.set(m[1]!, g.slug);
-    pages.push({ slug: g.slug, title: g.title, html, source: "README.md" });
+    pages.push({ slug: g.slug, title: g.title, html, source: GUIDE_SRC });
   }
 
-  const docNames = readdirSync(join(repo, "safe-c-docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+  const docNames = readdirSync(join(repo, "safe-c-docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((n) => n !== "guide");
   for (const name of docNames) {
     const text = readFileSync(join(repo, "safe-c-docs", name + ".md"), "utf8");
     let html = md(text);
@@ -191,12 +194,12 @@ export function buildDocs(repo: string, out: string): number {
     const [path, hash] = raw.split("#", 2) as [string, string | undefined];
     const h = hash ? "#" + hash : "";
     if (path === "") {
-      if (source !== "README.md") return raw;
+      if (source !== GUIDE_SRC) return raw;
       const slug = idPage.get(hash!);
       return slug === undefined ? raw : url(slug) + h;
     }
     const target = posix.normalize(posix.join(posix.dirname(source), path));
-    if (target === "README.md") {
+    if (target === GUIDE_SRC || target === "README.md") {
       if (!hash) return "/docs/";
       const slug = idPage.get(hash);
       return slug === undefined ? `${REPO}#${hash}` : url(slug) + h;
