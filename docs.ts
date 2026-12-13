@@ -1,0 +1,223 @@
+// Builds the docs into <out>/docs/ from a safe-c checkout: the README's long sections become guide pages
+// and every safe-c-docs/*.md becomes /docs/<name>/. The safe-c repo stays the one source; this only renders it.
+// Links are rewritten: README #anchors go to the page that holds them, safe-c-docs links to their pages,
+// anything else in the repo to GitHub.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, posix } from "node:path";
+
+const REPO = "https://github.com/safe-c-project/safe-c";
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const md = (text: string) => Bun.markdown.html(text, { headings: { ids: true } });
+
+// README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
+const GUIDE: { slug: string; title: string; sections: string[] }[] = [
+  { slug: "", title: "Overview", sections: ["Features", "Motivation", "Overview"] },
+  { slug: "install", title: "Install", sections: ["How to try it"] },
+  { slug: "how-it-works", title: "How it works", sections: ["How it works"] },
+  { slug: "adopting", title: "Adopting", sections: ["Adopting"] },
+  { slug: "performance", title: "Performance", sections: ["Performance"] },
+  { slug: "evidence", title: "Evidence", sections: ["Evidence", "Report a memory safety bug"] },
+  { slug: "comparison", title: "Comparison", sections: ["Comparison", "Related work"] },
+  { slug: "faq", title: "FAQ", sections: ["FAQ"] },
+];
+// README sections the site replaces with its own navigation.
+const DROPPED = new Set(["Table of contents", "Docs"]);
+
+const NAV: { group: string; items: [string, string][] }[] = [
+  { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
+  { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"]] },
+];
+
+type Page = { slug: string; title: string; html: string; source: string };
+
+const CSS = `
+:root{--navy:#0b2540;--blue:#00599c;--blue2:#004482;--sky:#659ad2;--lock:#f7931e;--lock2:#c96f00;--ink:#14212e;--muted:#5b6b7b;--line:#dbe3ec;--code:#f3f6f9}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+a{color:var(--blue);text-underline-offset:2px}
+a:hover{color:var(--lock2)}
+.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10}
+.top .in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:.2px}
+.brand img{width:30px;height:30px}
+.brand span{margin-left:6px}
+.top nav{margin-left:auto;display:flex;gap:20px;align-items:center;font-size:15px}
+.top nav a{color:#c9d6e4;text-decoration:none}
+.top nav a:hover,.top nav a.on{color:#fff}
+.gh{display:flex;align-items:center;gap:6px}
+.gh svg{width:18px;height:18px;fill:currentColor}
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;padding:0 20px}
+.side summary{display:none}
+.side{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 58px);overflow:auto;padding:28px 0 40px;font-size:14.5px}
+.side h4{margin:22px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side h4:first-child{margin-top:0}
+.side a{display:block;padding:3px 0;color:var(--ink);text-decoration:none}
+.side a:hover{color:var(--blue)}
+.side a.on{color:var(--lock2);font-weight:650}
+main{min-width:0;padding:28px 0 80px;max-width:860px}
+main h1{font-size:34px;line-height:1.2;margin:4px 0 20px;color:var(--navy)}
+main h2{font-size:25px;line-height:1.3;margin:44px 0 12px;color:var(--navy);padding-bottom:6px;border-bottom:1px solid var(--line)}
+main h3{font-size:19px;margin:32px 0 8px;color:var(--navy)}
+main h2 a.anchor,main h3 a.anchor{visibility:hidden;margin-left:6px;color:var(--sky);text-decoration:none}
+main h2:hover a.anchor,main h3:hover a.anchor{visibility:visible}
+code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:2px 5px;border-radius:5px}
+pre{background:var(--navy);color:#e6edf3;padding:14px 16px;border-radius:10px;overflow-x:auto;line-height:1.5}
+pre code{background:none;padding:0;color:inherit;font-size:13px}
+blockquote{margin:16px 0;color:var(--muted);font-style:italic}
+table{border-collapse:collapse;margin:16px 0;font-size:14.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 12px;text-align:left;vertical-align:top}
+th{background:var(--code);color:var(--navy)}
+img{max-width:100%;height:auto}
+.hero{text-align:center;padding:26px 0 10px}
+.hero .logos img{width:92px;height:92px;margin:0 6px}
+.hero h1{font-size:40px;margin:14px 0 8px}
+.hero .tag{font-size:19px;color:var(--muted);max-width:640px;margin:0 auto 22px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.btn{display:inline-block;padding:10px 20px;border-radius:8px;font-weight:650;text-decoration:none}
+.btn.go{background:var(--lock);color:var(--navy)}
+.btn.go:hover{background:var(--lock2);color:#fff}
+.btn.alt{background:var(--blue);color:#fff}
+.btn.alt:hover{background:var(--blue2);color:#fff}
+.foot{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+.foot a{color:var(--muted)}
+.next{display:flex;justify-content:space-between;gap:12px;margin-top:40px}
+.next a{text-decoration:none;font-weight:600}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  .side{position:static;max-height:none;padding:10px 0;border-bottom:1px solid var(--line)}
+  .side summary{display:block;cursor:pointer;font-weight:650;color:var(--navy)}
+  .side[open] .links{columns:2;column-gap:24px;padding-top:8px}
+  .side h4{break-after:avoid}
+  .top .in{padding:10px 14px;gap:10px}
+  .top nav{gap:14px;font-size:14px}
+  .brand img{width:26px;height:26px}
+  .brand span{display:none}
+  .hero .logos img{width:72px;height:72px}
+  main h1,.hero h1{font-size:28px}
+}
+`;
+
+const GH_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>`;
+
+const url = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
+
+function shell(p: Page, order: Page[]): string {
+  const side = NAV.map((g) => `<h4>${g.group}</h4>` + g.items.map(([s, t]) =>
+    `<a href="${url(s)}"${s === p.slug ? ' class="on"' : ""}>${esc(t)}</a>`).join("")).join("");
+  const i = order.findIndex((o) => o.slug === p.slug);
+  const prev = i > 0 ? order[i - 1] : undefined, next = i >= 0 ? order[i + 1] : undefined;
+  const pn = i < 0 ? "" : `<div class="next"><span>${prev ? `<a href="${url(prev.slug)}">&larr; ${esc(prev.title)}</a>` : ""}</span><span>${next ? `<a href="${url(next.slug)}">${esc(next.title)} &rarr;</a>` : ""}</span></div>`;
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">
+<title>${esc(p.slug ? `${p.title} · Safe C and Safe C++` : "Safe C and Safe C++")}</title>
+<meta name="description" content="A Clang that refuses memory-unsafe C and C++ at compile time.">
+<style>${CSS}</style>
+</head><body>
+<header class="top"><div class="in">
+<a class="brand" href="/docs/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""><span>Safe C and Safe C++</span></a>
+<nav><a href="/docs/" class="on">Docs</a><a href="/">Playground</a><a class="gh" href="${REPO}">${GH_ICON}GitHub</a></nav>
+</div></header>
+<div class="wrap"><details class="side"><summary>Menu</summary><div class="links">${side}</div></details>
+<script>if(matchMedia("(min-width:861px)").matches)document.querySelector("details.side").open=true</script>
+<main>${p.html}${pn}
+<div class="foot"><a href="${REPO}/edit/main/${p.source}">Edit this page on GitHub</a><a href="${REPO}">Star the repo</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a></div>
+</main></div>
+</body></html>
+`;
+}
+
+// Adds a hover "#" link to h2/h3 so sections can be linked.
+const anchors = (html: string) => html.replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g,
+  (_, h, id, inner) => `<${h} id="${id}">${inner}<a class="anchor" href="#${id}" aria-label="Link to this section">#</a></${h}>`);
+
+export function buildDocs(repo: string, out: string): number {
+  const dir = join(out, "docs");
+  mkdirSync(dir, { recursive: true });
+  cpSync(join(repo, "safe-c-docs", "assets"), join(dir, "assets"), { recursive: true });
+
+  // Render the whole README once so heading ids are deduplicated exactly as GitHub does (#safe-c-1).
+  const readme = md(readFileSync(join(repo, "README.md"), "utf8"));
+  const parts = readme.split(/(?=<h2 id=")/);
+  const intro = parts.shift()!;
+  const byTitle = new Map<string, string>();
+  for (const part of parts) {
+    const t = part.match(/^<h2 id="[^"]+">([\s\S]*?)<\/h2>/)![1]!.replace(/<[^>]+>/g, "");
+    byTitle.set(t, part);
+  }
+  for (const t of byTitle.keys())
+    if (!DROPPED.has(t) && !GUIDE.some((g) => g.sections.includes(t)))
+      throw new Error(`README section "${t}" is on no docs page: add it to GUIDE in docs.ts or to DROPPED`);
+
+  const pages: Page[] = [];
+  const idPage = new Map<string, string>(); // README heading id -> page slug
+  for (const g of GUIDE) {
+    let html = g.sections.map((s) => {
+      const part = byTitle.get(s);
+      if (!part) throw new Error(`README has no "## ${s}" section`);
+      return part;
+    }).join("");
+    if (g.slug === "") {
+      // The README's top (logos, title, quotes) becomes a hero; its logo row and h1 are replaced.
+      const rest = intro.replace(/^[\s\S]*?<\/h1>\s*<p>[\s\S]*?<\/p>/, "");
+      html = `<div class="hero"><div class="logos"><img src="/docs/assets/logo-c.svg" alt="Safe C"><img src="/docs/assets/logo-cxx.svg" alt="Safe C++"></div>
+<h1>Safe C and Safe C++</h1><p class="tag">A Clang that refuses memory-unsafe C and C++ at compile time.</p>
+<div class="btns"><a class="btn go" href="/">Try it in the browser</a><a class="btn alt" href="/docs/install/">Install</a></div></div>${rest}${html}`;
+    } else if (g.sections.length === 1) {
+      html = html.replace(/^<h2 id="([^"]+)">([\s\S]*?)<\/h2>/, `<h1 id="$1">$2</h1>`);
+    } else {
+      html = `<h1>${esc(g.title)}</h1>${html}`;
+    }
+    for (const m of html.matchAll(/\sid="([^"]+)"/g)) if (!idPage.has(m[1]!)) idPage.set(m[1]!, g.slug);
+    pages.push({ slug: g.slug, title: g.title, html, source: "README.md" });
+  }
+
+  const docNames = readdirSync(join(repo, "safe-c-docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+  for (const name of docNames) {
+    const text = readFileSync(join(repo, "safe-c-docs", name + ".md"), "utf8");
+    let html = md(text);
+    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+    const title = h1 ? h1[1]!.replace(/<[^>]+>/g, "") : name;
+    pages.push({ slug: name, title, html, source: `safe-c-docs/${name}.md` });
+  }
+
+  // Rewrites one link found in a page whose source file is `source` (a repo path).
+  const fix = (raw: string, source: string): string => {
+    if (/^([a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(raw)) return raw;
+    const [path, hash] = raw.split("#", 2) as [string, string | undefined];
+    const h = hash ? "#" + hash : "";
+    if (path === "") {
+      if (source !== "README.md") return raw;
+      const slug = idPage.get(hash!);
+      return slug === undefined ? raw : url(slug) + h;
+    }
+    const target = posix.normalize(posix.join(posix.dirname(source), path));
+    if (target === "README.md") {
+      if (!hash) return "/docs/";
+      const slug = idPage.get(hash);
+      return slug === undefined ? `${REPO}#${hash}` : url(slug) + h;
+    }
+    const m = target.match(/^safe-c-docs\/([^/]+)\.md$/);
+    if (m && docNames.includes(m[1]!)) return url(m[1]!) + h;
+    if (target.startsWith("safe-c-docs/assets/")) return "/docs/assets/" + target.slice("safe-c-docs/assets/".length);
+    const kind = existsSync(join(repo, target)) && !target.includes(".") ? "tree" : "blob";
+    return `${REPO}/${kind}/main/${target}${h}`;
+  };
+
+  const order = pages.filter((p) => NAV.some((g) => g.items.some(([s]) => s === p.slug)));
+  order.sort((a, b) => {
+    const idx = (s: string) => NAV.flatMap((g) => g.items.map(([x]) => x)).indexOf(s);
+    return idx(a.slug) - idx(b.slug);
+  });
+  for (const p of pages) {
+    p.html = anchors(p.html.replace(/\s(href|src)="([^"]*)"/g, (_, attr, v) => ` ${attr}="${esc(fix(v.replace(/&amp;/g, "&"), p.source))}"`));
+    const d = p.slug ? join(dir, p.slug) : dir;
+    mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, "index.html"), shell(p, order));
+  }
+  return pages.length;
+}

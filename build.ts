@@ -1,4 +1,4 @@
-// Builds the Safe C website into _site/: the playground (C and C++) is the whole site, at /.
+// Builds the Safe C website into _site/: the playground (C and C++) at /, and the docs at /docs/ (docs.ts).
 // The docs live on GitHub; old /docs/ and /src/ links go there through 404.html.
 //
 // Usage:
@@ -15,6 +15,7 @@
 // Local example:
 //   bun build.ts ~/git/llvm-safe-c ../wt-play/playground/safe-c && bun serve.ts _site 8020
 
+import { buildDocs } from "./docs";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -54,6 +55,8 @@ function buildPlayground(playDir: string, wasmDir: string, out: string) {
   replace(/<title>/, `<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">\n<link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">\n<title>`, "<title>");
   replace(/<h1>([^<]*)<\/h1>/,
     `<h1 style="display:flex;align-items:center;gap:8px"><img src="/img/safe-c.svg" alt="" width="28" height="28">$1</h1>`, "the <h1>");
+  replace(/<a class="home" href="https:\/\/github\.com\/safe-c-project\/safe-c"/,
+    `<a href="/docs/" style="margin-left:auto;margin-right:14px;color:inherit;font-weight:600;text-decoration:none">Docs</a><a class="home" style="margin-left:0" href="https://github.com/safe-c-project/safe-c"`, "the GitHub link");
   writeFileSync(join(out, "index.html"), html);
 }
 
@@ -119,7 +122,8 @@ function main(argv: string[]) {
   for (const h of std) cpSync(join(repo, "safe-c-std", h), join(out, "safe-c-std", h));
   writeFileSync(join(out, "safe-c-std", "index.json"), JSON.stringify(std));
 
-  console.log(`built ${out}: playground, ${std.length} safe-c-std headers`);
+  const docs = buildDocs(repo, out);
+  console.log(`built ${out}: playground, ${docs} docs pages, ${std.length} safe-c-std headers`);
 }
 
 main(process.argv.slice(2));

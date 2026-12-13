@@ -31,7 +31,9 @@ jobs:
           repository: safe-c-project/safe-c
           ref: main
           path: safe-c
-          sparse-checkout: safe-c-std
+          sparse-checkout: |
+            safe-c-std
+            safe-c-docs
 
       - name: Check out playground
         uses: actions/checkout@v4
