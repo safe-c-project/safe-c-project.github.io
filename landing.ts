@@ -72,6 +72,11 @@ section.quotes h2,section.end h2{font-size:38px;letter-spacing:-.02em;margin:0 0
 .q .who a{color:var(--text)}
 section.end{margin:100px auto 0;text-align:center;max-width:720px}
 section.next{margin:90px 0 0}
+.bs{margin:0 auto 70px;max-width:760px;text-align:center}
+.bs blockquote{margin:0;font-size:30px;line-height:1.3;font-weight:300;letter-spacing:-.01em;color:#e8edf4}
+.bs figcaption{margin-top:14px;color:#9aa7b8;font-size:15px}
+.bs p{margin:18px 0 0;color:#c3ccd8;font-size:17px}
+@media (max-width:900px){.bs{margin-bottom:46px}.bs blockquote{font-size:23px}}
 section.next h2{font-size:30px;letter-spacing:-.02em;margin:0 0 20px}
 .links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .links a{display:block;background:var(--card);border:1px solid #243041;border-radius:18px;padding:18px 20px;color:#e8edf4;text-decoration:none}
@@ -143,6 +148,9 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 
 
 <main class="panel"><div class="wrap">
+<figure class="bs"><blockquote>&ldquo;Within C++, there is a much smaller and cleaner language struggling to get out.&rdquo;</blockquote>
+<figcaption>Bjarne Stroustrup, <cite>The Design and Evolution of C++</cite></figcaption>
+<p>Safe C++ is our take on that smaller language, the part of C++ a compiler can check.</p></figure>
 <div class="intro"><h2>Keep your language.<br>Lose the memory bugs.</h2>
 <p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The best practices you'd normally push in code review (RAII, <code>std::span</code> over a pointer and a length, no use after move) are enforced by the compiler. Anything it can't prove safe is an error, and each error comes with a suggested fix.</p></div>
 
