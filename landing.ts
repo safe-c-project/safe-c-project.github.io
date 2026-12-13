@@ -210,15 +210,15 @@ ${card("C too", "<code>safecc</code> checks C with ownership annotations like <c
 <div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
 </div></section>
 
-<section class="end"><h2>Try it on your code</h2><p>See the errors in your browser, or run it next to your build.</p>
-<div class="ctas"><a class="pill light" href="/playground/">Try it in the browser</a><a class="pill dark" href="/docs/">Read the docs</a></div></section>
+<section class="end"><h2>Try it on your code</h2><p>Install it and run <code>safec++ -fsyntax-only</code> next to your build. Nothing in your build changes.</p>
+<div class="ctas"><a class="pill light" href="/docs/install/">Install</a><a class="pill dark" href="/playground/">Try it in the browser first</a></div></section>
 
 <section class="next"><h2>What's next</h2><div class="links">
 <a href="/docs/how-it-works/"><b>How it works →</b><span>The borrow checker, lifetimes, bounds and the rules behind them.</span></a>
 <a href="/docs/adoption-cxx/"><b>Adopting Safe C++ →</b><span>Move a C++ codebase over one file at a time.</span></a>
 <a href="/docs/adoption/"><b>Adopting Safe C →</b><span>Annotations and the order to add them in a C codebase.</span></a>
 <a href="/docs/comparison/"><b>Compared to other approaches →</b><span>Rust, Fil-C, Circle, profiles and more.</span></a>
-<a href="/docs/evidence/"><b>Evidence →</b><span>Real CVEs blocked, attack programs, Lean proofs, ported libraries.</span></a>
+<a href="/docs/evidence/"><b>Evidence →</b><span>Real CVEs blocked, NIST Juliet, Lean proofs, ported libraries.</span></a>
 <a href="/docs/faq/"><b>FAQ →</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
 </div></section>
 
