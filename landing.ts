@@ -156,7 +156,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 
 <div class="grid">
 ${card("Adopt it with no risk", "Run it as a static check in CI. Your build and your compiler stay the same, and nothing it finds can break them. You get a list of errors to work through at your own pace.",
-  `<svg class="pipe h" viewBox="0 0 720 230" role="img" aria-label="Your source goes to two compilers. Your usual compiler builds the same object files and binaries as before. safec++ only reads the code and prints errors; it writes no files.">
+  `<svg class="pipe h" viewBox="0 0 720 230" role="img" aria-label="Your source goes to two compilers. Your usual compiler builds the same object files and binaries as before. safec++ only reads the code and prints errors. No files are generated.">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b82"/></marker></defs>
 <rect x="10" y="80" width="150" height="70" rx="12" fill="#1d2736" stroke="#33435a"/>
 <text x="85" y="110" class="h">your code</text><text x="85" y="132" class="m">src/*.cpp, src/*.c</text>
@@ -171,7 +171,7 @@ ${card("Adopt it with no risk", "Run it as a static check in CI. Your build and 
 <rect x="520" y="20" width="190" height="64" rx="12" fill="#14261c" stroke="#2f6b44"/>
 <text x="615" y="47" class="h mono">app.o, app.exe</text><text x="615" y="68" class="m">same as before</text>
 <rect x="520" y="146" width="190" height="64" rx="12" fill="#2a1416" stroke="#7a2f36"/>
-<text x="615" y="173" class="h">a list of errors</text><text x="615" y="194" class="m">writes no files</text>
+<text x="615" y="173" class="h">a list of errors</text><text x="615" y="194" class="m">no files generated</text>
 </svg><svg class="pipe v" viewBox="0 0 360 300" aria-hidden="true">
 <defs><marker id="ahv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b82"/></marker></defs>
 <rect x="90" y="6" width="180" height="62" rx="12" fill="#1d2736" stroke="#33435a"/>
@@ -187,7 +187,7 @@ ${card("Adopt it with no risk", "Run it as a static check in CI. Your build and 
 <rect x="6" y="208" width="172" height="62" rx="12" fill="#14261c" stroke="#2f6b44"/>
 <text x="92" y="234" class="h mono">app.o, app.exe</text><text x="92" y="255" class="m">same as before</text>
 <rect x="182" y="208" width="172" height="62" rx="12" fill="#2a1416" stroke="#7a2f36"/>
-<text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">writes no files</text>
+<text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">no files generated</text>
 </svg>`, "/docs/install/", "Install", true)}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++: an index instead of a reference, a <code>std::span</code> instead of a pointer and a length.",
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
@@ -198,7 +198,7 @@ ${card("Proved, then attacked", "The rules are proved in Lean, then attacked wit
   "/docs/evidence/", "See the evidence", true)}
 ${card("One file at a time", "Checked and unchecked files link together. Code that can't be checked yet goes in <code>__unsafe</code>.",
   `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
-${card("Costs what Rust costs", "Lifetimes, moves and threads are checked at compile time. At run time there are only the bounds checks the compiler can't prove away, and traps for a few kinds of undefined behavior.",
+${card("As fast as Rust", "Lifetimes, moves and threads are checked at compile time. At run time there are only the bounds checks the compiler can't prove away, and traps for a few kinds of undefined behavior.",
   "", "/docs/performance/", "Performance")}
 ${card("C too", "<code>safecc</code> checks C with ownership annotations like <code>_Owned</code> and <code>__counted_by</code>. They are macros, so the file still builds with any C compiler.",
   `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
