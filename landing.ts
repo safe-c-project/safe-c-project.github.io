@@ -51,6 +51,14 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .card pre{margin:4px 0 0;background:#0d141e;border-radius:12px;padding:12px 14px;font:13px/1.55 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d7dee8;white-space:pre-wrap;overflow-wrap:anywhere}
 .card .del{color:#ff9b9b}.card .add{color:#8ee49a}.card .err{color:#ff9b9b}.card .dim{color:#7d8a9c}
 .card.wide{grid-column:span 2}
+.pipe{display:block;width:100%;height:auto;margin:6px 0 18px}
+.pipe.v{display:none;max-width:420px;margin:6px auto 18px}
+@media (max-width:600px){.pipe.h{display:none}.pipe.v{display:block}}
+.pipe text{text-anchor:middle;font:600 15px system-ui,-apple-system,sans-serif;fill:#e8edf4}
+.pipe text.m{font-weight:400;font-size:13px;fill:#9aa7b8}
+.pipe text.mono{font-family:ui-monospace,Menlo,monospace}
+.pipe .ln{fill:none;stroke:#5b6b82;stroke-width:2}
+.pipe.h .ln{marker-end:url(#ah)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
 .stats div{background:#0d141e;border-radius:14px;padding:14px 10px;text-align:center}
 .stats b{display:block;font-size:28px;color:var(--lock);letter-spacing:-.01em}
@@ -140,12 +148,44 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 
 <div class="grid">
 ${card("Adopt it with no risk", "Run it as a static check in CI. Your build and your compiler stay the same, and nothing it finds can break them. You get a list of errors to work through at your own pace.",
-  `<pre><span class="dim">$</span> safec++ -fsyntax-only src/*.cpp\n<span class="dim">$</span> safecc  -fsyntax-only src/*.c</pre>`, "/docs/install/", "Install")}
+  `<svg class="pipe h" viewBox="0 0 720 230" role="img" aria-label="Your source goes to two compilers. Your usual compiler builds the same object files and binaries as before. safec++ only reads the code and prints errors; it writes no files.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b82"/></marker></defs>
+<rect x="10" y="80" width="150" height="70" rx="12" fill="#1d2736" stroke="#33435a"/>
+<text x="85" y="110" class="h">your code</text><text x="85" y="132" class="m">src/*.cpp, src/*.c</text>
+<path d="M160 103 C 200 103, 200 52, 236 52" class="ln"/>
+<path d="M160 127 C 200 127, 200 178, 236 178" class="ln"/>
+<rect x="240" y="20" width="210" height="64" rx="12" fill="#1d2736" stroke="#33435a"/>
+<text x="345" y="47" class="h">your compiler</text><text x="345" y="68" class="m">gcc, clang, MSVC, as today</text>
+<rect x="240" y="146" width="210" height="64" rx="12" fill="#2a1f12" stroke="#7a4a12"/>
+<text x="345" y="173" class="h">safec++ / safecc</text><text x="345" y="194" class="m mono">-fsyntax-only</text>
+<path d="M450 52 L 516 52" class="ln"/>
+<path d="M450 178 L 516 178" class="ln"/>
+<rect x="520" y="20" width="190" height="64" rx="12" fill="#14261c" stroke="#2f6b44"/>
+<text x="615" y="47" class="h mono">app.o, app.exe</text><text x="615" y="68" class="m">same as before</text>
+<rect x="520" y="146" width="190" height="64" rx="12" fill="#2a1416" stroke="#7a2f36"/>
+<text x="615" y="173" class="h">a list of errors</text><text x="615" y="194" class="m">writes no files</text>
+</svg><svg class="pipe v" viewBox="0 0 360 300" aria-hidden="true">
+<defs><marker id="ahv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b82"/></marker></defs>
+<rect x="90" y="6" width="180" height="62" rx="12" fill="#1d2736" stroke="#33435a"/>
+<text x="180" y="33" class="h">your code</text><text x="180" y="54" class="m">src/*.cpp, src/*.c</text>
+<path d="M150 68 C 150 90, 92 86, 92 106" class="ln" marker-end="url(#ahv)"/>
+<path d="M210 68 C 210 90, 268 86, 268 106" class="ln" marker-end="url(#ahv)"/>
+<rect x="6" y="110" width="172" height="62" rx="12" fill="#1d2736" stroke="#33435a"/>
+<text x="92" y="136" class="h">your compiler</text><text x="92" y="157" class="m">as today</text>
+<rect x="182" y="110" width="172" height="62" rx="12" fill="#2a1f12" stroke="#7a4a12"/>
+<text x="268" y="136" class="h">safec++ / safecc</text><text x="268" y="157" class="m mono">-fsyntax-only</text>
+<path d="M92 172 L 92 204" class="ln" marker-end="url(#ahv)"/>
+<path d="M268 172 L 268 204" class="ln" marker-end="url(#ahv)"/>
+<rect x="6" y="208" width="172" height="62" rx="12" fill="#14261c" stroke="#2f6b44"/>
+<text x="92" y="234" class="h mono">app.o, app.exe</text><text x="92" y="255" class="m">same as before</text>
+<rect x="182" y="208" width="172" height="62" rx="12" fill="#2a1416" stroke="#7a2f36"/>
+<text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">writes no files</text>
+</svg>`, "/docs/install/", "Install", true)}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++: an index instead of a reference, a <code>std::span</code> instead of a pointer and a length.",
   `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
 ${card("Errors with a fix", "Every error points to the safe alternative, so a person or a coding agent can fix it in one step.",
   `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
-${card("Proved, then attacked", "The rules are proved in Lean, then attacked with fuzzing, blind rounds, NIST's Juliet suite and real CVEs.",
+${card("Proved, then attacked", "The rules are proved in Lean, then attacked with fuzzing, NIST's Juliet suite and real CVEs.",
   `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
   "/docs/evidence/", "See the evidence", true)}
 ${card("One file at a time", "Checked and unchecked files link together. Code that can't be checked yet goes in <code>__unsafe</code>.",
@@ -153,7 +193,7 @@ ${card("One file at a time", "Checked and unchecked files link together. Code th
 ${card("Costs what Rust costs", "Lifetimes, moves and threads are checked at compile time. At run time there are only the bounds checks the compiler can't prove away, and traps for a few kinds of undefined behavior.",
   "", "/docs/performance/", "Performance")}
 ${card("C too", "<code>safecc</code> checks C with ownership annotations like <code>_Owned</code> and <code>__counted_by</code>. They are macros, so the file still builds with any C compiler.",
-  `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C", true)}
+  `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
 </div>
 
 <section class="quotes"><h2>From early users</h2><div class="qs">
