@@ -183,7 +183,8 @@ export function buildDocs(repo: string, out: string): number {
       const rest = rest0.replace(/<p align="center">\s*<img src="[^"]*error-c\.svg"[\s\S]*?<\/p>\s*/, "");
       if (rest === rest0) throw new Error("docs intro: the README intro no longer has the error screenshots to drop");
       html = `<h1>Introduction</h1>${rest}${html}`;
-    } else if (g.sections.length === 1) {
+    } else if (g.sections.length === 1 || g.sections[0] === g.title) {
+      // The first section is named like the page: it becomes the title, not a second heading under it.
       html = html.replace(/^<h2 id="([^"]+)">([\s\S]*?)<\/h2>/, `<h1 id="$1">$2</h1>`);
     } else {
       html = `<h1>${esc(g.title)}</h1>${html}`;
