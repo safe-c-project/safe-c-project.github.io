@@ -221,7 +221,7 @@ ${card("Works on C code too", "To analyze C code, the Safe C project uses recent
 <a href="/docs/faq/"><b>FAQ</b><span>Annotations, aliasing, performance, and how it compares to Carbon.</span></a>
 </div></section>
 
-<footer><p class="about">Made by Chad Smith, LLVM contributor and creator of <a href="https://github.com/cs01/gdbgui">gdbgui</a> and <a href="https://github.com/pypa/pipx">pipx</a>. Follow me on <a href="https://github.com/cs01">GitHub</a> and <a href="https://x.com/cs01_software">X</a>.</p><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
+<footer><p class="about">Made by Chad Smith, LLVM contributor and creator of <a href="https://github.com/cs01/gdbgui">gdbgui</a> and <a href="https://github.com/pypa/pipx">pipx</a>. I created it after over a decade of frustration and unease shipping C and C++ for avionics, and at scale at Meta. Follow me on <a href="https://github.com/cs01">GitHub</a> and <a href="https://x.com/cs01_software">X</a>.</p><a href="/docs/">Docs</a><a href="/playground/">Playground</a><a href="/docs/evidence/">Evidence</a><a href="/docs/faq/">FAQ</a><a href="/docs/changelog/">Changelog</a><a href="${REPO}">GitHub</a><a href="${REPO}/issues/new?template=hole.md">Report a memory safety bug</a><span class="lic">Apache 2.0 with LLVM Exceptions</span></footer>
 </div></main>
 </body></html>
 `;
