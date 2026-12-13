@@ -151,7 +151,7 @@ if (/^#(lang|code)=/.test(location.hash)) location.replace("/playground/" + loca
 <figure class="bs"><blockquote>&ldquo;Within C++, there is a much smaller and cleaner language struggling to get out.&rdquo;</blockquote>
 <figcaption>Bjarne Stroustrup, <cite>The Design and Evolution of C++</cite></figcaption></figure>
 <div class="intro"><h2>Make your C and C++ verifiably memory safe.</h2>
-<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. The footguns are gone: raw <code>new</code> and <code>delete</code>, pointer math, unchecked casts, references that outlive what they point to. The compiler rejects unsafe code and guides you to a correct, safe replacement.</p></div>
+<p>Safe C and Safe C++ accept a subset of ISO C and C++ that can be checked. Footguns like <code>new</code>/<code>delete</code>, pointer math, and dangling references are rejected. The compiler rejects unsafe code and guides you to a correct, safe replacement.</p></div>
 
 <div class="grid">
 ${card("Adopt it with no risk", "The analysis runs statically, without replacing your existing toolchain. Run it locally or in CI to get a list of errors, and work through them at your own pace.",
@@ -201,7 +201,7 @@ ${card("Works on C code too", "To analyze C code, the Safe C project uses recent
   `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
 </div>
 
-<section class="quotes"><h2>From early users</h2><div class="qs">
+<section class="quotes"><h2>User feedback</h2><div class="qs">
 <div class="q"><p>"safecc uncovered 3 bugs after few hours annotating my code."</p><div class="who"><a href="${REPO}/issues/69#issuecomment-7457656270">Zabrane</a>, on their C code</div></div>
 <div class="q"><p>"I think this is very very promising and I found some problems in our code!"</p><div class="who"><a href="${REPO}/issues/79#issuecomment-7514944132">Martin Webrant</a>, running safec++ on his team's codebase</div></div>
 <div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
