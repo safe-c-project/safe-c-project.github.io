@@ -165,20 +165,32 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 const card = (title: string, body: string, visual: string, href: string, cta: string, wide: boolean | 3 = false, tall = false) =>
   `<div class="card${wide === 3 ? " full" : wide ? " wide" : ""}${tall ? " tall" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta}</a></div>`;
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Backticks in an example's explanation become <code>.
 const md = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 // Same share-link format as the playground's Share button: #lang=..&code=d.<base64url of deflate-raw>.
-const playLink = (lang: string, code: string) =>
+export const playLink = (lang: string, code: string) =>
   `/playground/#lang=${lang}&code=d.${deflateRawSync(Buffer.from(code)).toString("base64url")}`;
 
 // A line that is not in the other pane is marked as removed (before) or added (after).
 // Syntax colors for the example code, done here so the page ships no highlighter.
 const KEYWORDS = new Set("auto break case const constexpr continue default delete do else enum for if inline namespace new nullptr return sizeof static struct switch template this typedef typename union using void while true false NULL".split(" "));
 const TYPES = new Set("bool char double float int long short signed unsigned size_t".split(" "));
-const tokens = (l: string): [string, string][] => {
+const RUST_KEYWORDS = new Set("as break const continue crate else enum false fn for if impl in let loop match mod move mut pub ref return self Self static struct trait true type unsafe use where while".split(" "));
+const RUST_TYPES = new Set("bool char f32 f64 i8 i16 i32 i64 isize str u8 u16 u32 u64 usize String Vec Option Box Rc RefCell AtomicI32 Ordering".split(" "));
+export type Lang = "c" | "cpp" | "rust";
+const tokens = (l: string, lang: Lang): [string, string][] => {
   const out: [string, string][] = [];
+  if (lang === "rust") {
+    // A char literal is one character in quotes; any other ' starts a lifetime ('a).
+    const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)')|('[A-Za-z_]\w*)|(\b\d[\w.]*)|(\b[A-Za-z_]\w*!)|(\b[A-Za-z_]\w*\b)|(\s+|.)/g;
+    for (const m of l.matchAll(re)) {
+      const t = m[0];
+      out.push([t, m[1] ? "cm" : m[2] ? "st" : m[3] ? "kw" : m[4] ? "nu" : m[5] ? "pp" : m[6] ? (RUST_KEYWORDS.has(t) ? "kw" : RUST_TYPES.has(t) ? "ty" : "") : ""]);
+    }
+    return out;
+  }
   if (/^\s*#/.test(l)) return [[l, "pp"]];
   const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d[\w.]*)|(\b(?:std|safe)::\w+|\b_[A-Z]\w*|\b__\w+)|(\b[A-Za-z_]\w*\b)|(\s+|.)/g;
   for (const m of l.matchAll(re)) {
@@ -188,9 +200,9 @@ const tokens = (l: string): [string, string][] => {
   return out;
 };
 // One line as HTML, with columns [from, to) (0-based) wrapped in <u class="bad">.
-const lineHtml = (l: string, from = -1, to = -1) => {
+export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
   let html = "", pos = 0;
-  for (const [t, c] of tokens(l)) {
+  for (const [t, c] of tokens(l, lang)) {
     for (let k = 0; k < t.length; ) {
       const inBad = pos + k >= from && pos + k < to;
       const stop = inBad ? to : pos + k < from ? from : Infinity;

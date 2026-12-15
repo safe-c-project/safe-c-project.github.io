@@ -6,6 +6,7 @@ import { SEARCH_BUTTON, SEARCH_CSS, SEARCH_DIALOG, SEARCH_JS, sections, type Ent
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { landingHtml } from "./landing";
+import { EXCLUSIVITY_CSS, exclusivityHtml } from "./exclusivity";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -28,11 +29,12 @@ const DROPPED = new Set(["Table of contents", "Docs"]);
 const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["exclusivity", "Exclusivity and aliasing"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
   { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
-type Page = { slug: string; title: string; html: string; source: string };
+// css: extra styles for this page only.
+type Page = { slug: string; title: string; html: string; source: string; css?: string };
 
 const CSS = `
 :root{--navy:#0b2540;--blue:#00599c;--blue2:#004482;--sky:#659ad2;--lock:#f7931e;--lock2:#c96f00;--ink:#14212e;--muted:#5b6b7b;--line:#dbe3ec;--code:#f3f6f9}
@@ -129,7 +131,7 @@ function shell(p: Page, order: Page[]): string {
 <link rel="icon" href="/img/favicon-64.png" type="image/png" sizes="64x64">
 <title>${esc(p.slug ? `${p.title} · Safe C and Safe C++` : "Safe C and Safe C++")}</title>
 <meta name="description" content="A Clang that refuses memory-unsafe C and C++ at compile time.">
-<style>${CSS}${SEARCH_CSS}</style>
+<style>${CSS}${SEARCH_CSS}${p.css ?? ""}</style>
 </head><body>
 <header class="top"><div class="in">
 <a class="brand" href="/"><img src="/docs/assets/logo-c.svg" alt=""><img src="/docs/assets/logo-cxx.svg" alt=""><span>Safe C and Safe C++</span></a>
@@ -199,10 +201,12 @@ export function buildDocs(repo: string, out: string): number {
   const docNames = readdirSync(join(repo, "safe-c-docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((n) => n !== "guide");
   for (const name of docNames) {
     const text = readFileSync(join(repo, "safe-c-docs", name + ".md"), "utf8");
-    let html = md(text);
+    // exclusivity.md gets its own layout: each rule's code as a Rust / Safe C++ pair (exclusivity.ts).
+    const custom = name === "exclusivity";
+    let html = custom ? exclusivityHtml(text, md) : md(text);
     const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     const title = h1 ? h1[1]!.replace(/<[^>]+>/g, "") : name;
-    pages.push({ slug: name, title, html, source: `safe-c-docs/${name}.md` });
+    pages.push({ slug: name, title, html, source: `safe-c-docs/${name}.md`, css: custom ? EXCLUSIVITY_CSS : undefined });
   }
 
   const relDir = join(repo, "safe-c-docs", "releases");

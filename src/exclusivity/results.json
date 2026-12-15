@@ -1,0 +1,194 @@
+{
+ "1": {
+  "rust": {
+   "error": "error[E0499]: cannot borrow `v` as mutable more than once at a time",
+   "mark": [
+    4,
+    5,
+    1
+   ],
+   "notes": [
+    [
+     3,
+     "first mutable borrow occurs here"
+    ],
+    [
+     4,
+     "second mutable borrow occurs here"
+    ],
+    [
+     6,
+     "first borrow later used here"
+    ]
+   ]
+  },
+  "cppOk": [
+   6
+  ],
+  "cpp": {
+   "error": "error: 'r' points into 'v', which a later call may move or free before 'r' is used",
+   "mark": [
+    5,
+    12,
+    1
+   ],
+   "notes": [
+    [
+     7,
+     "note: this call may move or free what 'v' holds"
+    ],
+    [
+     8,
+     "note: 'r' is used here; keep an index instead of a reference, iterator or view, or take it again after the call"
+    ]
+   ]
+  }
+ },
+ "2": {
+  "rust": {
+   "error": "error[E0515]: cannot return value referencing local variable `tmp`",
+   "mark": [
+    15,
+    5,
+    16
+   ],
+   "notes": [
+    [
+     15,
+     "returns a value referencing data owned by the current function"
+    ],
+    [
+     15,
+     "`tmp` is borrowed here"
+    ]
+   ]
+  },
+  "cppOk": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "cpp": {
+   "error": "error: stack memory associated with local variable 'tmp' is returned",
+   "mark": [
+    16,
+    15,
+    3
+   ],
+   "notes": [
+    [
+     16,
+     "note: returned here"
+    ]
+   ]
+  }
+ },
+ "3": {
+  "rust": {
+   "error": "error[E0499]: cannot borrow `vec` as mutable more than once at a time",
+   "mark": [
+    8,
+    20,
+    8
+   ],
+   "notes": [
+    [
+     8,
+     "first mutable borrow occurs here"
+    ],
+    [
+     8,
+     "second mutable borrow occurs here"
+    ],
+    [
+     8,
+     "first borrow later used by call"
+    ]
+   ]
+  },
+  "cppOk": [],
+  "cpp": {
+   "error": "error: an argument that overlaps a mutable reference argument is not allowed in Safe C++; pass the object once, or copy what the call needs first",
+   "mark": [
+    10,
+    13,
+    3
+   ],
+   "notes": []
+  }
+ },
+ "4": {
+  "rust": {
+   "error": "error[E0133]: use of mutable static is unsafe and requires unsafe function or block",
+   "mark": [
+    7,
+    5,
+    7
+   ],
+   "notes": [
+    [
+     7,
+     "use of mutable static"
+    ]
+   ]
+  },
+  "cppOk": [],
+  "cpp": {
+   "error": "error: a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
+   "mark": [
+    3,
+    5,
+    7
+   ],
+   "notes": []
+  }
+ },
+ "5": {
+  "rust": {
+   "error": "error[E0594]: cannot assign to `a[_]`, which is behind a `&` reference",
+   "mark": [
+    7,
+    9,
+    11
+   ],
+   "notes": [
+    [
+     6,
+     "consider changing this binding's type to be: `&mut &mut [i32]`"
+    ],
+    [
+     7,
+     "`a` is a `&` reference, so it cannot be written to"
+    ]
+   ]
+  },
+  "cppOk": [],
+  "cpp": {
+   "error": "error: a function taking writable references handed to a library function is not allowed in Safe C++; the library may pass the same object twice; take views as views of const (std::span<const T>) and other parameters by value or const reference",
+   "mark": [
+    16,
+    65,
+    3
+   ],
+   "notes": []
+  }
+ },
+ "2b": {
+  "rust": {
+   "error": "error[E0106]: missing lifetime specifier",
+   "mark": [
+    3,
+    31,
+    1
+   ],
+   "notes": [
+    [
+     3,
+     "expected named lifetime parameter"
+    ]
+   ]
+  },
+  "cppOk": []
+ }
+}
