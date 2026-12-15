@@ -109,17 +109,26 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 .car .slide{flex:0 0 100%;min-width:0;padding-top:4px}
 .car h3{margin:0 0 10px;font-size:17px}
 .car .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-@media (max-width:860px){.car .pair{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.car .pair{grid-template-columns:minmax(0,1fr)}.car pre{white-space:pre;overflow-x:auto}.car pre span{padding-left:0;text-indent:0}}
 .car .lbl{font-size:13px;color:var(--dim);margin:0 0 6px}
 .car pre{margin:0;font-size:12.5px}
 .car pre span{display:block;padding-left:2ch;text-indent:-2ch}
-.car .del{color:#ff9b9b}.car .add{color:#8ee49a}
+.car pre i{font-style:normal}.car .kw{color:#c4a7ff}.car .ty{color:#7cc4ff}.car .st{color:#a5d6a7}.car .nu{color:#f5b87a}.car .cm{color:#6b7a90}.car .pp{color:#c4a7ff}
+.car pre span.add{background:rgba(70,190,110,.14);border-radius:3px}
 .car u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
-.carhead .count{min-width:64px;text-align:center;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.carhead .dots{display:flex}
+.carhead .dots button{width:18px;height:28px;padding:0;display:grid;place-items:center}
+.carhead .dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:#3a4a60}
+.carhead .dots button:hover::before{background:#7d8a9c}
+.carhead .dots button[aria-current=true]::before{background:#e8edf4}
+.carhead .pause{display:grid;place-items:center}
+.carhead .pause::before{content:"";width:10px;height:12px;border-left:3px solid currentColor;border-right:3px solid currentColor;box-sizing:border-box}
+.carhead .pause[aria-pressed=true]::before{width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
+@media (max-width:520px){.carhead{flex-wrap:wrap}.carhead .dots button{width:14px}}
 .car .msg{margin:8px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#ff9b9b}
 .car .why{margin:10px 2px 0;font-size:15px}
-.car .play{display:inline-block;margin:8px 22px 0 0;font-size:14.5px;color:var(--dim)}
-.car .play:hover{color:var(--lock)}
+.car .play{margin-top:14px;padding:9px 18px;font-size:14.5px;color:#fff}
+.car .play:hover{color:#fff}
 .carhead .arrow{width:38px;height:38px;border-radius:50%;font-size:20px!important;line-height:1}
 .carhead .arrow:hover{color:#fff;background:#252e3b}
 .car .dots{display:flex;gap:2px}
@@ -164,12 +173,40 @@ const playLink = (lang: string, code: string) =>
   `/playground/#lang=${lang}&code=d.${deflateRawSync(Buffer.from(code)).toString("base64url")}`;
 
 // A line that is not in the other pane is marked as removed (before) or added (after).
+// Syntax colors for the example code, done here so the page ships no highlighter.
+const KEYWORDS = new Set("auto break case const constexpr continue default delete do else enum for if inline namespace new nullptr return sizeof static struct switch template this typedef typename union using void while true false NULL".split(" "));
+const TYPES = new Set("bool char double float int long short signed unsigned size_t".split(" "));
+const tokens = (l: string): [string, string][] => {
+  const out: [string, string][] = [];
+  if (/^\s*#/.test(l)) return [[l, "pp"]];
+  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d[\w.]*)|(\b(?:std|safe)::\w+|\b_[A-Z]\w*|\b__\w+)|(\b[A-Za-z_]\w*\b)|(\s+|.)/g;
+  for (const m of l.matchAll(re)) {
+    const t = m[0];
+    out.push([t, m[1] ? "cm" : m[2] ? "st" : m[3] ? "nu" : m[4] ? "ty" : m[5] ? (KEYWORDS.has(t) ? "kw" : TYPES.has(t) ? "ty" : "") : ""]);
+  }
+  return out;
+};
+// One line as HTML, with columns [from, to) (0-based) wrapped in <u class="bad">.
+const lineHtml = (l: string, from = -1, to = -1) => {
+  let html = "", pos = 0;
+  for (const [t, c] of tokens(l)) {
+    for (let k = 0; k < t.length; ) {
+      const inBad = pos + k >= from && pos + k < to;
+      const stop = inBad ? to : pos + k < from ? from : Infinity;
+      const piece = t.slice(k, Math.min(t.length, stop - pos));
+      const span = c ? `<i class="${c}">${esc(piece)}</i>` : esc(piece);
+      html += inBad ? `<u class="bad">${span}</u>` : span;
+      k += piece.length;
+    }
+    pos += t.length;
+  }
+  return html || " ";
+};
 const markedLines = (code: string, [line, col, len]: [number, number, number]) =>
-  code.split("\n").map((l, i) => i + 1 !== line ? `<span>${esc(l) || " "}</span>`
-    : `<span>${esc(l.slice(0, col - 1))}<u class="bad">${esc(l.slice(col - 1, col - 1 + len))}</u>${esc(l.slice(col - 1 + len))}</span>`).join("");
+  code.split("\n").map((l, i) => `<span>${i + 1 === line ? lineHtml(l, col - 1, col - 1 + len) : lineHtml(l)}</span>`).join("");
 const codeLines = (code: string, other: string, cls: string) => {
   const keep = new Set(other.split("\n"));
-  return code.split("\n").map((l) => `<span${keep.has(l) ? "" : ` class="${cls}"`}>${esc(l) || " "}</span>`).join("");
+  return code.split("\n").map((l) => `<span${keep.has(l) ? "" : ` class="${cls}"`}>${lineHtml(l)}</span>`).join("");
 };
 
 function rewrites(): string {
@@ -179,9 +216,9 @@ ${list.map((e, i) => `<div class="slide" role="group" aria-roledescription="slid
 <h3>${esc(e.title)}</h3><div class="pair">
 <div><div class="lbl">Refused</div><pre>${markedLines(e.before, e.mark)}</pre><p class="msg">error: ${esc(e.error)}</p></div>
 <div><div class="lbl">Accepted</div><pre>${codeLines(e.after, e.before, "add")}</pre>
-<p class="why">${md(e.why)}</p><a class="play" href="${playLink(e.lang, e.before)}">Try it in the playground</a></div></div></div>`).join("\n")}
+<p class="why">${md(e.why)}</p><a class="pill dark play" href="${playLink(e.lang, e.before)}">Try it in the playground</a></div></div></div>`).join("\n")}
 </div>`;
-  return `<div class="carhead"><div class="langs" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join(`<span aria-hidden="true">&middot;</span>`)}</div><div class="ctl"><button type="button" class="arrow prev" aria-label="Previous example">&#8592;</button><span class="count" aria-live="off"></span><button type="button" class="arrow next" aria-label="Next example">&#8594;</button></div></div>
+  return `<div class="carhead"><div class="langs" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join(`<span aria-hidden="true">&middot;</span>`)}</div><div class="ctl"><button type="button" class="arrow prev" aria-label="Previous example">&#8592;</button><span class="dots"></span><button type="button" class="arrow pause" aria-label="Pause"></button><button type="button" class="arrow next" aria-label="Next example">&#8594;</button></div></div>
 <div class="car" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Example rewrites">
 ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
 </div>
@@ -190,13 +227,16 @@ ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
   const car = document.querySelector('.car'), head = document.querySelector('.carhead');
   const langs = [...document.querySelectorAll('.langs button')];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const count = head.querySelector('.count');
+  const dotBox = head.querySelector('.dots'), pause = head.querySelector('.pause');
+  let paused = false, dots = [];
   let track, slides, i = 0, hover = false, timer = 0;
   function show(set) {
     for (const el of car.querySelectorAll('[data-set]')) el.hidden = el.dataset.set !== set;
     langs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === set));
     track = car.querySelector('.track[data-set="' + set + '"]');
     slides = [...track.children];
+    dotBox.replaceChildren(...slides.map((_, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + (k + 1) + ' of ' + slides.length); b.onclick = () => go(k, true); return b; }));
+    dots = [...dotBox.children];
     go(0);
   }
   function go(k, user) {
@@ -204,14 +244,18 @@ ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
     track.style.transform = 'translateX(' + -100 * i + '%)';
     // The box takes the height of the slide shown, so a short slide leaves no gap above the arrows.
     slides.forEach((s, j) => { s.inert = j !== i; s.setAttribute('aria-hidden', j !== i); });
-    count.textContent = (i + 1) + " / " + slides.length;
+    dots.forEach((d, j) => d.setAttribute('aria-current', j === i));
     if (user) { track.setAttribute('aria-live', 'polite'); restart(); }
   }
   function restart() {
     clearInterval(timer);
-    timer = setInterval(() => { if (!hover && !car.matches(':focus-within') && !document.hidden && !still.matches) go(i + 1); }, 7000);
+    timer = setInterval(() => { if (!paused && !hover && !car.matches(':focus-within') && !document.hidden) go(i + 1); }, 7000);
   }
   langs.forEach((b) => b.onclick = () => { show(b.dataset.set); restart(); });
+  // With reduced motion it starts paused, and the button can still start it.
+  function setPaused(p) { paused = p; pause.setAttribute('aria-pressed', p); pause.setAttribute('aria-label', p ? 'Play' : 'Pause'); }
+  setPaused(still.matches);
+  pause.onclick = () => { setPaused(!paused); restart(); };
   head.querySelector('.prev').onclick = () => go(i - 1, true);
   head.querySelector('.next').onclick = () => go(i + 1, true);
   car.addEventListener('keydown', (e) => {
