@@ -130,12 +130,13 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 .car .play{margin-top:14px;padding:9px 18px;font-size:14.5px;color:#fff}
 .car .play:hover{color:#fff}
 .carhead .arrow{width:38px;height:38px;border-radius:50%;font-size:20px!important;line-height:1}
-.carhead .arrow:hover{color:#fff;background:#252e3b}
+@media (hover:hover){.carhead .arrow:hover{color:#fff;background:#252e3b}}
 .car .dots{display:flex;gap:2px}
 .car .dots button{width:20px;height:22px;padding:0;display:grid;place-items:center}
 .car .dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:#3a4a60}
 .car .dots button[aria-current=true]::before{background:#e8edf4}
 @media (prefers-reduced-motion:reduce){.car .track{transition:none}}
+@media (max-width:520px){.car pre{font-size:11px;padding:10px 12px}.car .msg{font-size:11.5px}.car .why{font-size:14.5px}}
 @media (max-width:900px){
   nav.top .links{display:none}
   nav.top .right{margin-left:auto}
