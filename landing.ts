@@ -2,6 +2,9 @@
 // proof, quotes). The guide and reference pages keep the docs layout in docs.ts.
 // The numbers in the proof card come from the Evidence section of safe-c-docs/guide.md: update both together.
 
+import { deflateRawSync } from "node:zlib";
+import { C_EXAMPLES, CXX_EXAMPLES, type Example } from "./examples";
+
 const REPO = "https://github.com/safe-c-project/safe-c";
 const GH_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>`;
 
@@ -42,7 +45,7 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .intro{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
 .intro h2{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
 .intro p{color:var(--dim);font-size:18px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.grid>:last-child{grid-column:span 2}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card{background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:260px;min-width:0;box-shadow:0 0 0 1px var(--line) inset}
 .card h3{margin:0;font-size:21px;letter-spacing:-.01em}
 .card p{margin:0;color:var(--dim);font-size:15.5px}
@@ -94,6 +97,35 @@ section.aboutme{margin:90px 0 0;max-width:760px}
 section.aboutme h2{font-size:30px;letter-spacing:-.02em;margin:0 0 16px}
 section.aboutme p{font-size:17px;line-height:1.7;color:#c9d6e4;margin:0}
 section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.langs{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-size:17px;color:#5b6b82}
+.langs button{background:none;border:0;padding:4px 2px;font:inherit;font-weight:600;color:var(--dim);cursor:pointer;text-underline-offset:6px}
+.langs button:hover{color:#fff}
+.langs button[aria-pressed=true]{color:var(--text);text-decoration:underline}
+.car{position:relative;overflow:hidden}
+.car:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.car .track{display:flex;align-items:flex-start;transition:transform .45s ease}
+.car .track[hidden],.car .dots[hidden]{display:none}
+.car .slide{flex:0 0 100%;min-width:0;padding-top:4px}
+.car h3{margin:0 0 10px;font-size:17px}
+.car .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.car .pair{grid-template-columns:minmax(0,1fr)}}
+.car .lbl{font-size:13px;color:var(--dim);margin:0 0 6px}
+.car pre{margin:0;font-size:12.5px}
+.car pre span{display:block;padding-left:2ch;text-indent:-2ch}
+.car .del{color:#ff9b9b}.car .add{color:#8ee49a}
+.car .msg{margin:8px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#ff9b9b}
+.car .why{margin:12px 0 0}
+.car .play{display:inline-block;margin:8px 22px 0 0;font-size:14.5px;color:var(--dim)}
+.car .play:hover{color:var(--lock)}
+.car .ctl{display:flex;align-items:center;justify-content:center;gap:4px;padding:12px 0 2px}
+.car .ctl button{background:none;border:0;color:var(--dim);cursor:pointer;font:inherit}
+.car .arrow{width:38px;height:38px;border-radius:50%;font-size:20px!important;line-height:1}
+.car .arrow:hover{color:#fff;background:#252e3b}
+.car .dots{display:flex;gap:2px}
+.car .dots button{width:20px;height:22px;padding:0;display:grid;place-items:center}
+.car .dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:#3a4a60}
+.car .dots button[aria-current=true]::before{background:#e8edf4}
+@media (prefers-reduced-motion:reduce){.car .track{transition:none}}
 @media (max-width:900px){
   nav.top .links{display:none}
   nav.top .right{margin-left:auto}
@@ -103,7 +135,7 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
   .intro{grid-template-columns:1fr;gap:14px}
   .intro h2{font-size:34px}
   /* minmax(0,1fr): a long code line scrolls inside its card instead of widening the page. */
-  .grid,.qs{grid-template-columns:minmax(0,1fr)}.grid>:last-child{grid-column:auto}
+  .grid,.qs{grid-template-columns:minmax(0,1fr)}
   .card.wide{grid-column:auto}
   .card{min-height:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -121,6 +153,94 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 
 const card = (title: string, body: string, visual: string, href: string, cta: string, wide = false) =>
   `<div class="card${wide ? " wide" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta}</a></div>`;
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Backticks in an example's explanation become <code>.
+const md = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+// Same share-link format as the playground's Share button: #lang=..&code=d.<base64url of deflate-raw>.
+const playLink = (lang: string, code: string) =>
+  `/playground/#lang=${lang}&code=d.${deflateRawSync(Buffer.from(code)).toString("base64url")}`;
+
+// A line that is not in the other pane is marked as removed (before) or added (after).
+const codeLines = (code: string, other: string, cls: string) => {
+  const keep = new Set(other.split("\n"));
+  return code.split("\n").map((l) => `<span${keep.has(l) ? "" : ` class="${cls}"`}>${esc(l) || " "}</span>`).join("");
+};
+
+function rewrites(): string {
+  const sets = [["c", "C", C_EXAMPLES], ["cpp", "C++", CXX_EXAMPLES]] as const;
+  const track = (set: string, list: Example[], hidden: boolean) => `<div class="track" data-set="${set}" aria-live="off"${hidden ? " hidden" : ""}>
+${list.map((e, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">
+<h3>${esc(e.title)}</h3><div class="pair">
+<div><div class="lbl">Refused</div><pre>${codeLines(e.before, e.after, "del")}</pre><p class="msg">error: ${esc(e.error)}</p></div>
+<div><div class="lbl">Accepted</div><pre>${codeLines(e.after, e.before, "add")}</pre></div></div>
+<p class="why">${md(e.why)}</p><a class="play" href="${playLink(e.lang, e.before)}">Open in the playground</a><a class="play" href="${playLink(e.lang, e.after)}">Open the fix</a></div>`).join("\n")}
+</div>`;
+  const dots = (set: string, list: Example[], hidden: boolean) =>
+    `<div class="dots" data-set="${set}"${hidden ? " hidden" : ""}>${list.map((_, i) => `<button type="button" aria-label="Show ${i + 1} of ${list.length}"></button>`).join("")}</div>`;
+  return `<div class="langs" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join(`<span aria-hidden="true">&middot;</span>`)}</div>
+<div class="car" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Example rewrites">
+${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
+<div class="ctl"><button type="button" class="arrow prev" aria-label="Previous example">&#8592;</button>${sets.map(([s, , list], k) => dots(s, list, k > 0)).join("")}<button type="button" class="arrow next" aria-label="Next example">&#8594;</button></div>
+</div>
+<script>
+(() => {
+  const car = document.querySelector('.car');
+  const langs = [...document.querySelectorAll('.langs button')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let track, slides, dots, i = 0, hover = false, timer = 0;
+  function show(set) {
+    for (const el of car.querySelectorAll('[data-set]')) el.hidden = el.dataset.set !== set;
+    langs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === set));
+    track = car.querySelector('.track[data-set="' + set + '"]');
+    slides = [...track.children];
+    dots = [...car.querySelectorAll('.dots[data-set="' + set + '"] button')];
+    go(0);
+  }
+  function go(k, user) {
+    i = (k + slides.length) % slides.length;
+    track.style.transform = 'translateX(' + -100 * i + '%)';
+    // The box takes the height of the slide shown, so a short slide leaves no gap above the arrows.
+    track.style.height = slides[i].offsetHeight + "px";
+    slides.forEach((s, j) => { s.inert = j !== i; s.setAttribute('aria-hidden', j !== i); });
+    dots.forEach((d, j) => d.setAttribute('aria-current', j === i));
+    if (user) { track.setAttribute('aria-live', 'polite'); restart(); }
+  }
+  function restart() {
+    clearInterval(timer);
+    timer = setInterval(() => { if (!hover && !car.matches(':focus-within') && !document.hidden && !still.matches) go(i + 1); }, 7000);
+  }
+  langs.forEach((b) => b.onclick = () => { show(b.dataset.set); restart(); });
+  car.querySelector('.prev').onclick = () => go(i - 1, true);
+  car.querySelector('.next').onclick = () => go(i + 1, true);
+  for (const d of car.querySelectorAll('.dots button')) d.onclick = () => go(dots.indexOf(d), true);
+  car.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { go(i - 1, true); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { go(i + 1, true); e.preventDefault(); }
+  });
+  car.addEventListener('mouseenter', () => hover = true);
+  car.addEventListener('mouseleave', () => hover = false);
+  let x0 = null, y0 = 0;
+  car.addEventListener('touchstart', (e) => {
+    // A sideways swipe on a code box that scrolls moves the code, not the slide.
+    const pre = e.target.closest('pre');
+    x0 = pre && pre.scrollWidth > pre.clientWidth ? null : e.touches[0].clientX;
+    y0 = e.touches[0].clientY;
+  }, { passive: true });
+  car.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    // Only a mostly sideways swipe changes slides, so scrolling the page still works.
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) go(i + (dx < 0 ? 1 : -1), true);
+    x0 = null;
+  });
+  addEventListener("resize", () => { track.style.height = slides[i].offsetHeight + "px"; });
+  show('c');
+  restart();
+})();
+</script>`;
+}
 
 export function landingHtml(): string {
   return `<!doctype html>
@@ -212,15 +332,15 @@ ${card("Adopt it with no risk", "The analysis can run statically, without replac
 <rect x="90" y="194" width="180" height="62" rx="12" fill="#14261c" stroke="#2f6b44"/>
 <text x="180" y="220" class="h mono">app.o, app.exe</text><text x="180" y="241" class="m">with bounds checks</text>
 </svg>`, "/docs/install/", "Install", true)}
-${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
-  `<pre><span class="del">- int sum(const int *a, int n)</span>\n<span class="add">+ int sum(std::span&lt;const int&gt; a)</span></pre>`, "/docs/safe-cxx-rules/", "See the rules")}
 ${card("Errors with a fix", "Every error points to the safe alternative, so a person or a coding agent can fix it in one step.",
   `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
+${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C or C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
+  rewrites(), "/docs/safe-cxx-rules/", "See the rules", true)}
+${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
+  `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
   `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
   "/docs/evidence/", "See the evidence", true)}
-${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
-  `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
 ${card("Works on C code too", "To analyze C code, the Safe C project uses recent improvements in bounds checking and lifetime annotations, and adds new compiler-specific macros to express ownership. For example:",
   `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
 </div>

@@ -1,0 +1,359 @@
+// The before/after examples in the landing page carousel. Each `before` is refused by the compiler with
+// `error` (its first error line, copied from the compiler) and each `after` compiles with no errors.
+// Re-check them with the compiler after changing any of them.
+
+export type Example = { title: string; lang: "c" | "cpp"; before: string; error: string; after: string; why: string };
+
+export const CXX_EXAMPLES: Example[] = [
+  {
+    title: "Pointer and length",
+    lang: "cpp",
+    before: `int sum(const int *a, int n) {
+  int s = 0;
+  for (int i = 0; i < n; i++) s += a[i];
+  return s;
+}`,
+    error: "indexing a C array or raw pointer is not allowed in Safe C++; use std::array, std::vector or std::span, whose operator[] is checked",
+    after: `#include <span>
+int sum(std::span<const int> a) {
+  int s = 0;
+  for (size_t i = 0; i < a.size(); i++) s += a[i];
+  return s;
+}`,
+    why: "`std::span` keeps the pointer and its length together, and its `operator[]` is bounds checked. Callers can pass a vector or a `std::array` as is.",
+  },
+  {
+    title: "Walking a string with a pointer",
+    lang: "cpp",
+    before: `int count_spaces(const char *s) {
+  int n = 0;
+  for (const char *p = s; *p; ++p)
+    if (*p == ' ') n++;
+  return n;
+}`,
+    error: "pointer arithmetic is not allowed in Safe C++; use std::span, a container or an index",
+    after: `#include <string_view>
+int count_spaces(std::string_view s) {
+  int n = 0;
+  for (char c : s)
+    if (c == ' ') n++;
+  return n;
+}`,
+    why: "Take a `std::string_view` and loop over its characters. The loop stops at the end of the string, with no pointer math. Callers can still pass a `const char *`.",
+  },
+  {
+    title: "Reference kept across push_back",
+    lang: "cpp",
+    before: `#include <vector>
+int first_then_add(std::vector<int> &v) {
+  int &first = v[0];
+  v.push_back(1);
+  return first;
+}`,
+    error: "'first' points into 'v', which a later call may move or free before 'first' is used",
+    after: `#include <vector>
+int first_then_add(std::vector<int> &v) {
+  size_t first = 0;
+  v.push_back(1);
+  return v[first];
+}`,
+    why: "Keep the index, not the reference. `push_back` may move the elements to new memory, which leaves `first` dangling; `v[first]` reads the element where it is now.",
+  },
+  {
+    title: "Iterator kept across erase",
+    lang: "cpp",
+    before: `#include <vector>
+void drop_negatives(std::vector<int> &v) {
+  for (auto it = v.begin(); it != v.end(); ++it)
+    if (*it < 0) v.erase(it);
+}`,
+    error: "'it' points into 'v', which a later call may move or free before 'it' is used",
+    after: `#include <vector>
+void drop_negatives(std::vector<int> &v) {
+  std::erase_if(v, [](int x) { return x < 0; });
+}`,
+    why: "`erase` frees the element `it` points to, so the next `++it` is a use after free. `std::erase_if` removes every match in one call and leaves no iterator behind.",
+  },
+  {
+    title: "new and delete",
+    lang: "cpp",
+    before: `struct Node { int value = 0; };
+int make_and_read() {
+  Node *n = new Node{42};
+  int r = n->value;
+  delete n;
+  return r;
+}`,
+    error: "'new' is not allowed in Safe C++; use std::make_unique, std::make_shared or a container",
+    after: `#include <memory>
+struct Node { int value = 0; };
+int make_and_read() {
+  auto n = std::make_unique<Node>(42);
+  int r = n->value;
+  return r;
+}`,
+    why: "`std::make_unique` returns an owner that deletes the node when it goes out of scope, so there is no `delete` to forget or run twice.",
+  },
+  {
+    title: "View of a local string",
+    lang: "cpp",
+    before: `#include <string>
+#include <string_view>
+std::string_view user_name(int id) {
+  std::string s = "user" + std::to_string(id);
+  return s;
+}`,
+    error: "stack memory associated with local variable 's' is returned",
+    after: `#include <string>
+#include <string_view>
+std::string user_name(int id) {
+  std::string s = "user" + std::to_string(id);
+  return s;
+}`,
+    why: "Return the `std::string` itself. The view pointed into `s`, which is destroyed when the function returns; the string is moved out to the caller instead.",
+  },
+  {
+    title: "C array and a manual size",
+    lang: "cpp",
+    before: `int last() {
+  int a[4] = {1, 2, 3, 4};
+  int n = sizeof(a) / sizeof(a[0]);
+  return a[n - 1];
+}`,
+    error: "indexing a C array or raw pointer is not allowed in Safe C++; use std::array, std::vector or std::span, whose operator[] is checked",
+    after: `#include <array>
+int last() {
+  std::array<int, 4> a = {1, 2, 3, 4};
+  int n = a.size();
+  return a[n - 1];
+}`,
+    why: "`std::array` has a size and a checked `operator[]`, so `a.size()` replaces the `sizeof` math and a bad index stops the program instead of reading past the end.",
+  },
+  {
+    title: "Mutable global",
+    lang: "cpp",
+    before: `int hits = 0;
+void record_hit() {
+  hits++;
+}`,
+    error: "a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
+    after: `#include <atomic>
+std::atomic<int> hits = 0;
+void record_hit() {
+  hits++;
+}`,
+    why: "Two threads could run `hits++` at the same time. With `std::atomic<int>` each increment is one indivisible step. For state that is not a counter, pass it as a parameter.",
+  },
+  {
+    title: "Comparator with writable references",
+    lang: "cpp",
+    before: `#include <algorithm>
+#include <string>
+#include <vector>
+bool shorter(std::string &a, std::string &b) {
+  return a.size() < b.size();
+}
+void sort_words(std::vector<std::string> &w) {
+  std::sort(w.begin(), w.end(), shorter);
+}`,
+    error: "a function taking writable references handed to a library function is not allowed in Safe C++; the library may pass the same object twice; take views as views of const (std::span<const T>) and other parameters by value or const reference",
+    after: `#include <algorithm>
+#include <string>
+#include <vector>
+bool shorter(const std::string &a, const std::string &b) {
+  return a.size() < b.size();
+}
+void sort_words(std::vector<std::string> &w) {
+  std::sort(w.begin(), w.end(), shorter);
+}`,
+    why: "`std::sort` may pass the same element as both arguments, so two writable references could point at one object. With `const` references the comparator only reads.",
+  },
+  {
+    title: "Use after std::move",
+    lang: "cpp",
+    before: `#include <memory>
+int read_moved() {
+  auto p = std::make_unique<int>(7);
+  auto q = std::move(p);
+  return *p;
+}`,
+    error: "'p' is used after it was moved from; assign it a new value first",
+    after: `#include <memory>
+int read_moved() {
+  auto p = std::make_unique<int>(7);
+  auto q = std::move(p);
+  return *q;
+}`,
+    why: "After `std::move(p)`, `p` is null and the int belongs to `q`. Read it through `q`, the pointer that owns it now.",
+  },
+];
+
+export const C_EXAMPLES: Example[] = [
+  {
+    title: "Pointer and length",
+    lang: "c",
+    before: `int sum(int n, const int *a) {
+  int s = 0;
+  for (int i = 0; i < n; i++) s += a[i];
+  return s;
+}`,
+    error: "array subscript on single pointer 'a' must use a constant index of 0 to be in bounds",
+    after: `int sum(int n, const int *__counted_by(n) a) {
+  int s = 0;
+  for (int i = 0; i < n; i++) s += a[i];
+  return s;
+}`,
+    why: "`__counted_by(n)` ties the pointer to its length. Every `a[i]` is then in bounds or checked against `n`, and a caller has to pass a buffer with at least `n` elements.",
+  },
+  {
+    title: "malloc never freed",
+    lang: "c",
+    before: `#include <stdlib.h>
+int square(int n) {
+  int *sq = malloc(sizeof(int));
+  if (!sq) return 0;
+  *sq = n * n;
+  return *sq;
+}`,
+    error: "'sq' still owns memory when the function returns; free it first, or give it away ('sq' is an owner because its initializer returns one)",
+    after: `#include <stdlib.h>
+int square(int n) {
+  int *_Owned _Nullable sq = malloc(sizeof(int));
+  if (!sq) return 0;
+  *sq = n * n;
+  int r = *sq;
+  free(sq);
+  return r;
+}`,
+    why: "Free the block before returning. `_Owned` marks `sq` as the one owner of the block, so a missing `free` or a second `free` is a compile error.",
+  },
+  {
+    title: "Use after free",
+    lang: "c",
+    before: `#include <stdlib.h>
+int square(int n) {
+  int *_Owned _Nullable sq = malloc(sizeof(int));
+  if (!sq) return 0;
+  *sq = n * n;
+  free(sq);
+  return *sq;
+}`,
+    error: "'sq' is read after it was freed on line 6",
+    after: `#include <stdlib.h>
+int square(int n) {
+  int *_Owned _Nullable sq = malloc(sizeof(int));
+  if (!sq) return 0;
+  *sq = n * n;
+  int r = *sq;
+  free(sq);
+  return r;
+}`,
+    why: "Read the value before the `free`. After `free(sq)` the pointer is dead, and any use of it is an error.",
+  },
+  {
+    title: "Null pointer used without a check",
+    lang: "c",
+    before: `int first(const int *_Nullable p) {
+  return *p;
+}`,
+    error: "dereference of nullable pointer 'const int *__single _Nullable'",
+    after: `int first(const int *_Nullable p) {
+  if (!p) return 0;
+  return *p;
+}`,
+    why: "Test the pointer before using it. A `_Nullable` pointer can be dereferenced only on a path where it is known not to be null.",
+  },
+  {
+    title: "Index past the end",
+    lang: "c",
+    before: `int last(void) {
+  int a[4] = {1, 2, 3, 4};
+  return a[4];
+}`,
+    error: "array index 4 is past the end of the array (that has type 'int[4]')",
+    after: `int last(void) {
+  int a[4] = {1, 2, 3, 4};
+  return a[3];
+}`,
+    why: "Use an index inside the array. A constant index is checked at compile time; any other index gets a bounds check at run time.",
+  },
+  {
+    title: "Pointer to a local",
+    lang: "c",
+    before: `int *counter(void) {
+  int n = 0;
+  return &n;
+}`,
+    error: "this returns a pointer to 'n', which ends with the function",
+    after: `#include <stdlib.h>
+int *_Owned _Nullable counter(void) {
+  int *_Owned _Nullable n = calloc(1, sizeof(int));
+  return n;
+}`,
+    why: "`n` ends when the function returns, so its address would point at dead stack memory. Return a heap block instead; the caller owns it and frees it.",
+  },
+  {
+    title: "strcpy into a fixed buffer",
+    lang: "c",
+    before: `#include <stdio.h>
+#include <string.h>
+void greet(const char *name) {
+  char buf[16];
+  strcpy(buf, name);
+  puts(buf);
+}`,
+    error: "'strcpy' is unavailable: unavailable with -fbounds-safety. Use strlcpy instead.",
+    after: `#include <stdio.h>
+#include <string.h>
+void greet(const char *name) {
+  char buf[16];
+  strlcpy(buf, name, sizeof buf);
+  puts(buf);
+}`,
+    why: "`strcpy` copies all of `name`, however long it is. `strlcpy` stops at `sizeof buf`, so a long name is cut short instead of writing past the end of `buf`.",
+  },
+  {
+    title: "Struct holding a borrowed pointer",
+    lang: "c",
+    before: `struct reader {
+  const char *data;
+  int pos;
+};`,
+    error: "'data' stores a borrow, which nothing can end when its owner does; if it frees what it points to declare it '_Owned', if it is a literal or a global '_Static', otherwise pass the pointer as a parameter or keep an index; a back pointer may be '_Unchecked'",
+    after: `struct _View reader {
+  const char *data;
+  int pos;
+};`,
+    why: "Mark the struct `_View`. A view holds borrowed pointers, lives only in locals and parameters, and has to end before what it points to is freed or changed.",
+  },
+  {
+    title: "Read before it is set",
+    lang: "c",
+    before: `int pick(int c) {
+  int x;
+  if (c) x = 1;
+  return x;
+}`,
+    error: "variable 'x' is used uninitialized whenever 'if' condition is false",
+    after: `int pick(int c) {
+  int x = 0;
+  if (c) x = 1;
+  return x;
+}`,
+    why: "Give `x` a value on every path. With `int x = 0;` the path where `c` is 0 returns 0 instead of whatever was on the stack.",
+  },
+  {
+    title: "Mutable global",
+    lang: "c",
+    before: `int hits;
+void record_hit(void) {
+  hits++;
+}`,
+    error: "'hits' can be changed by any thread, so two threads could race on it; declare it '_Thread_local' (one per thread, the same as now in a program with one thread), '_Atomic', '_Guarded_by(lock)', 'const' if it never changes, or mark it '__unsafe' if one thread sets it before the others start",
+    after: `int _Thread_local hits;
+void record_hit(void) {
+  hits++;
+}`,
+    why: "`_Thread_local` gives each thread its own `hits`, so two threads cannot race on it. Use `_Atomic int` instead if all threads share one count.",
+  },
+];
