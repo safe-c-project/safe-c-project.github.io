@@ -2,7 +2,10 @@
 // `error` (its first error line, copied from the compiler) and each `after` compiles with no errors.
 // Re-check them with the compiler after changing any of them.
 
-export type Example = { title: string; lang: "c" | "cpp"; before: string; error: string; after: string; why: string };
+export type Example = { title: string; lang: "c" | "cpp"; before: string; error: string;
+  // Where the compiler points its first error in `before`: [line, column, length], 1-based. Set by the carousel scripts.
+  mark: [number, number, number];
+  after: string; why: string };
 
 export const CXX_EXAMPLES: Example[] = [
   {
@@ -14,6 +17,7 @@ export const CXX_EXAMPLES: Example[] = [
   return s;
 }`,
     error: "indexing a C array or raw pointer is not allowed in Safe C++; use std::array, std::vector or std::span, whose operator[] is checked",
+    mark: [3,36,1],
     after: `#include <span>
 int sum(std::span<const int> a) {
   int s = 0;
@@ -32,6 +36,7 @@ int sum(std::span<const int> a) {
   return n;
 }`,
     error: "pointer arithmetic is not allowed in Safe C++; use std::span, a container or an index",
+    mark: [3,31,3],
     after: `#include <string_view>
 int count_spaces(std::string_view s) {
   int n = 0;
@@ -51,6 +56,7 @@ int first_then_add(std::vector<int> &v) {
   return first;
 }`,
     error: "'first' points into 'v', which a later call may move or free before 'first' is used",
+    mark: [4,3,14],
     after: `#include <vector>
 int first_then_add(std::vector<int> &v) {
   size_t first = 0;
@@ -68,6 +74,7 @@ void drop_negatives(std::vector<int> &v) {
     if (*it < 0) v.erase(it);
 }`,
     error: "'it' points into 'v', which a later call may move or free before 'it' is used",
+    mark: [4,18,11],
     after: `#include <vector>
 void drop_negatives(std::vector<int> &v) {
   std::erase_if(v, [](int x) { return x < 0; });
@@ -85,6 +92,7 @@ int make_and_read() {
   return r;
 }`,
     error: "'new' is not allowed in Safe C++; use std::make_unique, std::make_shared or a container",
+    mark: [3,13,3],
     after: `#include <memory>
 struct Node { int value = 0; };
 int make_and_read() {
@@ -104,6 +112,7 @@ std::string_view user_name(int id) {
   return s;
 }`,
     error: "stack memory associated with local variable 's' is returned",
+    mark: [5,10,1],
     after: `#include <string>
 #include <string_view>
 std::string user_name(int id) {
@@ -121,6 +130,7 @@ std::string user_name(int id) {
   return a[n - 1];
 }`,
     error: "indexing a C array or raw pointer is not allowed in Safe C++; use std::array, std::vector or std::span, whose operator[] is checked",
+    mark: [4,10,1],
     after: `#include <array>
 int last() {
   std::array<int, 4> a = {1, 2, 3, 4};
@@ -137,6 +147,7 @@ void record_hit() {
   hits++;
 }`,
     error: "a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
+    mark: [1,5,4],
     after: `#include <atomic>
 std::atomic<int> hits = 0;
 void record_hit() {
@@ -157,6 +168,7 @@ void sort_words(std::vector<std::string> &w) {
   std::sort(w.begin(), w.end(), shorter);
 }`,
     error: "a function taking writable references handed to a library function is not allowed in Safe C++; the library may pass the same object twice; take views as views of const (std::span<const T>) and other parameters by value or const reference",
+    mark: [8,33,7],
     after: `#include <algorithm>
 #include <string>
 #include <vector>
@@ -178,6 +190,7 @@ int read_moved() {
   return *p;
 }`,
     error: "'p' is used after it was moved from; assign it a new value first",
+    mark: [5,11,1],
     after: `#include <memory>
 int read_moved() {
   auto p = std::make_unique<int>(7);
@@ -198,6 +211,7 @@ export const C_EXAMPLES: Example[] = [
   return s;
 }`,
     error: "array subscript on single pointer 'a' must use a constant index of 0 to be in bounds",
+    mark: [3,36,4],
     after: `int sum(int n, const int *__counted_by(n) a) {
   int s = 0;
   for (int i = 0; i < n; i++) s += a[i];
@@ -216,6 +230,7 @@ int square(int n) {
   return *sq;
 }`,
     error: "'sq' still owns memory when the function returns; free it first, or give it away ('sq' is an owner because its initializer returns one)",
+    mark: [6,3,6],
     after: `#include <stdlib.h>
 int square(int n) {
   int *_Owned _Nullable sq = malloc(sizeof(int));
@@ -239,6 +254,7 @@ int square(int n) {
   return *sq;
 }`,
     error: "'sq' is read after it was freed on line 6",
+    mark: [7,10,3],
     after: `#include <stdlib.h>
 int square(int n) {
   int *_Owned _Nullable sq = malloc(sizeof(int));
@@ -257,6 +273,7 @@ int square(int n) {
   return *p;
 }`,
     error: "dereference of nullable pointer 'const int *__single _Nullable'",
+    mark: [2,10,2],
     after: `int first(const int *_Nullable p) {
   if (!p) return 0;
   return *p;
@@ -271,6 +288,7 @@ int square(int n) {
   return a[4];
 }`,
     error: "array index 4 is past the end of the array (that has type 'int[4]')",
+    mark: [3,10,4],
     after: `int last(void) {
   int a[4] = {1, 2, 3, 4};
   return a[3];
@@ -285,6 +303,7 @@ int square(int n) {
   return &n;
 }`,
     error: "this returns a pointer to 'n', which ends with the function",
+    mark: [3,10,2],
     after: `#include <stdlib.h>
 int *_Owned _Nullable counter(void) {
   int *_Owned _Nullable n = calloc(1, sizeof(int));
@@ -303,6 +322,7 @@ void greet(const char *name) {
   puts(buf);
 }`,
     error: "'strcpy' is unavailable: unavailable with -fbounds-safety. Use strlcpy instead.",
+    mark: [5,3,6],
     after: `#include <stdio.h>
 #include <string.h>
 void greet(const char *name) {
@@ -320,6 +340,7 @@ void greet(const char *name) {
   int pos;
 };`,
     error: "'data' stores a borrow, which nothing can end when its owner does; if it frees what it points to declare it '_Owned', if it is a literal or a global '_Static', otherwise pass the pointer as a parameter or keep an index; a back pointer may be '_Unchecked'",
+    mark: [2,15,4],
     after: `struct _View reader {
   const char *data;
   int pos;
@@ -335,6 +356,7 @@ void greet(const char *name) {
   return x;
 }`,
     error: "variable 'x' is used uninitialized whenever 'if' condition is false",
+    mark: [3,7,1],
     after: `int pick(int c) {
   int x = 0;
   if (c) x = 1;
@@ -350,6 +372,7 @@ void record_hit(void) {
   hits++;
 }`,
     error: "'hits' can be changed by any thread, so two threads could race on it; declare it '_Thread_local' (one per thread, the same as now in a program with one thread), '_Atomic', '_Guarded_by(lock)', 'const' if it never changes, or mark it '__unsafe' if one thread sets it before the others start",
+    mark: [1,5,4],
     after: `int _Thread_local hits;
 void record_hit(void) {
   hits++;

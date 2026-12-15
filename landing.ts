@@ -53,7 +53,7 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .card .go:hover{color:var(--lock)}
 .card pre{margin:4px 0 0;background:#0d141e;border-radius:12px;padding:12px 14px;font:13px/1.55 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d7dee8;white-space:pre-wrap;overflow-wrap:anywhere}
 .card .del{color:#ff9b9b}.card .add{color:#8ee49a}.card .err{color:#ff9b9b}.card .dim{color:#7d8a9c}
-.card.wide{grid-column:span 2}
+.card.wide{grid-column:span 2}.full{grid-column:1/-1}
 .pipe{display:block;width:100%;height:auto;margin:6px 0 18px}
 .pipe.v{display:none;max-width:420px;margin:6px auto 18px}
 @media (max-width:600px){.pipe.h{display:none}.pipe.v{display:block}}
@@ -101,6 +101,7 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 .langs button{background:none;border:0;padding:4px 2px;font:inherit;font-weight:600;color:var(--dim);cursor:pointer;text-underline-offset:6px}
 .langs button:hover{color:#fff}
 .langs button[aria-pressed=true]{color:var(--text);text-decoration:underline}
+.carhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.carhead .ctl{display:flex;align-items:center;gap:4px}.carhead .ctl button{background:none;border:0;color:var(--dim);cursor:pointer;font:inherit}
 .car{position:relative;overflow:hidden}
 .car:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .car .track{display:flex;align-items:flex-start;transition:transform .45s ease}
@@ -113,14 +114,14 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 .car pre{margin:0;font-size:12.5px}
 .car pre span{display:block;padding-left:2ch;text-indent:-2ch}
 .car .del{color:#ff9b9b}.car .add{color:#8ee49a}
+.car u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.carhead .count{min-width:64px;text-align:center;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 .car .msg{margin:8px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#ff9b9b}
 .car .why{margin:12px 0 0}
 .car .play{display:inline-block;margin:8px 22px 0 0;font-size:14.5px;color:var(--dim)}
 .car .play:hover{color:var(--lock)}
-.car .ctl{display:flex;align-items:center;justify-content:center;gap:4px;padding:12px 0 2px}
-.car .ctl button{background:none;border:0;color:var(--dim);cursor:pointer;font:inherit}
-.car .arrow{width:38px;height:38px;border-radius:50%;font-size:20px!important;line-height:1}
-.car .arrow:hover{color:#fff;background:#252e3b}
+.carhead .arrow{width:38px;height:38px;border-radius:50%;font-size:20px!important;line-height:1}
+.carhead .arrow:hover{color:#fff;background:#252e3b}
 .car .dots{display:flex;gap:2px}
 .car .dots button{width:20px;height:22px;padding:0;display:grid;place-items:center}
 .car .dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:#3a4a60}
@@ -151,8 +152,8 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 }
 `;
 
-const card = (title: string, body: string, visual: string, href: string, cta: string, wide = false) =>
-  `<div class="card${wide ? " wide" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta}</a></div>`;
+const card = (title: string, body: string, visual: string, href: string, cta: string, wide: boolean | 3 = false) =>
+  `<div class="card${wide === 3 ? " full" : wide ? " wide" : ""}"><h3>${title}</h3><p>${body}</p>${visual}<a class="go" href="${href}">${cta}</a></div>`;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Backticks in an example's explanation become <code>.
@@ -163,48 +164,47 @@ const playLink = (lang: string, code: string) =>
   `/playground/#lang=${lang}&code=d.${deflateRawSync(Buffer.from(code)).toString("base64url")}`;
 
 // A line that is not in the other pane is marked as removed (before) or added (after).
+const markedLines = (code: string, [line, col, len]: [number, number, number]) =>
+  code.split("\n").map((l, i) => i + 1 !== line ? `<span>${esc(l) || " "}</span>`
+    : `<span>${esc(l.slice(0, col - 1))}<u class="bad">${esc(l.slice(col - 1, col - 1 + len))}</u>${esc(l.slice(col - 1 + len))}</span>`).join("");
 const codeLines = (code: string, other: string, cls: string) => {
   const keep = new Set(other.split("\n"));
   return code.split("\n").map((l) => `<span${keep.has(l) ? "" : ` class="${cls}"`}>${esc(l) || " "}</span>`).join("");
 };
 
 function rewrites(): string {
-  const sets = [["c", "C", C_EXAMPLES], ["cpp", "C++", CXX_EXAMPLES]] as const;
+  const sets = [["cpp", "C++", CXX_EXAMPLES], ["c", "C", C_EXAMPLES]] as const;
   const track = (set: string, list: Example[], hidden: boolean) => `<div class="track" data-set="${set}" aria-live="off"${hidden ? " hidden" : ""}>
 ${list.map((e, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">
 <h3>${esc(e.title)}</h3><div class="pair">
-<div><div class="lbl">Refused</div><pre>${codeLines(e.before, e.after, "del")}</pre><p class="msg">error: ${esc(e.error)}</p></div>
+<div><div class="lbl">Refused</div><pre>${markedLines(e.before, e.mark)}</pre><p class="msg">error: ${esc(e.error)}</p></div>
 <div><div class="lbl">Accepted</div><pre>${codeLines(e.after, e.before, "add")}</pre></div></div>
-<p class="why">${md(e.why)}</p><a class="play" href="${playLink(e.lang, e.before)}">Open in the playground</a><a class="play" href="${playLink(e.lang, e.after)}">Open the fix</a></div>`).join("\n")}
+<p class="why">${md(e.why)}</p><a class="play" href="${playLink(e.lang, e.before)}">Try it in the playground</a></div>`).join("\n")}
 </div>`;
-  const dots = (set: string, list: Example[], hidden: boolean) =>
-    `<div class="dots" data-set="${set}"${hidden ? " hidden" : ""}>${list.map((_, i) => `<button type="button" aria-label="Show ${i + 1} of ${list.length}"></button>`).join("")}</div>`;
-  return `<div class="langs" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join(`<span aria-hidden="true">&middot;</span>`)}</div>
+  return `<div class="carhead"><div class="langs" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join(`<span aria-hidden="true">&middot;</span>`)}</div><div class="ctl"><button type="button" class="arrow prev" aria-label="Previous example">&#8592;</button><span class="count" aria-live="off"></span><button type="button" class="arrow next" aria-label="Next example">&#8594;</button></div></div>
 <div class="car" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Example rewrites">
 ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
-<div class="ctl"><button type="button" class="arrow prev" aria-label="Previous example">&#8592;</button>${sets.map(([s, , list], k) => dots(s, list, k > 0)).join("")}<button type="button" class="arrow next" aria-label="Next example">&#8594;</button></div>
 </div>
 <script>
 (() => {
-  const car = document.querySelector('.car');
+  const car = document.querySelector('.car'), head = document.querySelector('.carhead');
   const langs = [...document.querySelectorAll('.langs button')];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let track, slides, dots, i = 0, hover = false, timer = 0;
+  const count = head.querySelector('.count');
+  let track, slides, i = 0, hover = false, timer = 0;
   function show(set) {
     for (const el of car.querySelectorAll('[data-set]')) el.hidden = el.dataset.set !== set;
     langs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === set));
     track = car.querySelector('.track[data-set="' + set + '"]');
     slides = [...track.children];
-    dots = [...car.querySelectorAll('.dots[data-set="' + set + '"] button')];
     go(0);
   }
   function go(k, user) {
     i = (k + slides.length) % slides.length;
     track.style.transform = 'translateX(' + -100 * i + '%)';
     // The box takes the height of the slide shown, so a short slide leaves no gap above the arrows.
-    track.style.height = slides[i].offsetHeight + "px";
     slides.forEach((s, j) => { s.inert = j !== i; s.setAttribute('aria-hidden', j !== i); });
-    dots.forEach((d, j) => d.setAttribute('aria-current', j === i));
+    count.textContent = (i + 1) + " / " + slides.length;
     if (user) { track.setAttribute('aria-live', 'polite'); restart(); }
   }
   function restart() {
@@ -212,9 +212,8 @@ ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
     timer = setInterval(() => { if (!hover && !car.matches(':focus-within') && !document.hidden && !still.matches) go(i + 1); }, 7000);
   }
   langs.forEach((b) => b.onclick = () => { show(b.dataset.set); restart(); });
-  car.querySelector('.prev').onclick = () => go(i - 1, true);
-  car.querySelector('.next').onclick = () => go(i + 1, true);
-  for (const d of car.querySelectorAll('.dots button')) d.onclick = () => go(dots.indexOf(d), true);
+  head.querySelector('.prev').onclick = () => go(i - 1, true);
+  head.querySelector('.next').onclick = () => go(i + 1, true);
   car.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { go(i - 1, true); e.preventDefault(); }
     if (e.key === 'ArrowRight') { go(i + 1, true); e.preventDefault(); }
@@ -235,8 +234,17 @@ ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
     if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) go(i + (dx < 0 ? 1 : -1), true);
     x0 = null;
   });
-  addEventListener("resize", () => { track.style.height = slides[i].offsetHeight + "px"; });
-  show('c');
+  function fit() {
+    const all = [...car.querySelectorAll('.slide')];
+    const tracks = [...car.querySelectorAll('.track')];
+    tracks.forEach((t) => { t.hidden = false; t.style.height = 'auto'; });
+    const h = Math.max(...all.map((s) => s.offsetHeight));
+    tracks.forEach((t) => { t.style.height = h + 'px'; t.hidden = t !== track; });
+  }
+  addEventListener('resize', fit);
+  show('cpp');
+  fit();
+  document.fonts && document.fonts.ready.then(fit);
   restart();
 })();
 </script>`;
@@ -335,14 +343,14 @@ ${card("Adopt it with no risk", "The analysis can run statically, without replac
 ${card("Errors with a fix", "Every error points to the safe alternative, so a person or a coding agent can fix it in one step.",
   `<pre><span class="err">error:</span> indexing a C array or raw pointer is not\nallowed in Safe C++; use std::array, std::vector\nor std::span, whose operator[] is checked</pre>`, "/docs/adoption-cxx/", "Adopting Safe C++")}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C or C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
-  rewrites(), "/docs/safe-cxx-rules/", "See the rules", true)}
-${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
-  `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
+  rewrites(), "/docs/safe-cxx-rules/", "See the rules", 3)}
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
   `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
-  "/docs/evidence/", "See the evidence", true)}
+  "/docs/evidence/", "See the evidence", 3)}
+${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
+  `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
 ${card("Works on C code too", "To analyze C code, the Safe C project uses recent improvements in bounds checking and lifetime annotations, and adds new compiler-specific macros to express ownership. For example:",
-  `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
+  `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C", true)}
 </div>
 
 <section class="quotes"><h2>User feedback</h2><div class="qs">
