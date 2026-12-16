@@ -62,7 +62,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
   const intro = parts.shift()!;
   // Summary table rows by rule number: [rule, same, Safe C++ accepts more, Rust accepts more].
   const rows = new Map<number, string[]>();
-  for (const m of intro.matchAll(/^\| (\d)\. (.*)\|\s*$/gm))
+  for (const m of text.matchAll(/^\| (\d)\. (.*)\|\s*$/gm))
     rows.set(+m[1]!, m[2]!.split("|").map((c) => c.trim()));
   let html = md(intro);
   let rest = "";

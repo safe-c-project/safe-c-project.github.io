@@ -6,12 +6,12 @@ std::string_view pick(const std::string &a, const std::string &b) {
   return a;
 }
 
-std::string_view ok(const std::string &kept [[clang::lifetimebound]]) {
+std::string_view ok(const std::string &kept) {
   std::string tmp = "tmp";
   return pick(kept, tmp);  // fine: the result borrows only from kept
 }
 
-std::string_view dangles(const std::string &kept [[clang::lifetimebound]]) {
+std::string_view dangles(const std::string &kept) {
   std::string tmp = "tmp";
   return pick(tmp, kept);  // error: the result borrows from tmp
 }
