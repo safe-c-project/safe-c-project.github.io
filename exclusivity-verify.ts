@@ -31,7 +31,7 @@ const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; 
   "2b": { cpp: ["a view that overlaps one already in the container is not allowed in Safe C++", 18] },
   "2c": { rust: ["E0594", 7], cpp: ["a function taking writable references handed to a library function", 16] },
   "3": { rust: ["E0499", 4], cpp: ["'r' points into 'v'", 5], cppOk: [6], cleanWithout: [7] },
-  "3a": { cpp: ["the range-for loop's iterator points into 'v', which a later call may move or free", 3] },
+  "3a": { cpp: ["the range-for loop's iterator points into 'v', which a later call may move or free", 4] },
   "3b": { cpp: ["'first' points into 's'", 7] },
   "4": { rust: ["E0515", 15], cpp: ["stack memory associated with local variable 'tmp' is returned", 16], cppOk: [4, 5, 6, 7] },
   "4a": { cpp: ["stack memory associated with local variable 'g' is returned", 4] },
@@ -82,8 +82,18 @@ function clang(cxx: string, file: string): ClangDiag[] {
 function clangMark(d: ClangDiag, src: string): Mark {
   const r = d.range;
   if (r && r[0] === d.line && r[2] === d.line && r[1] <= d.col && d.col < r[3]) return [d.line, r[1], r[3] - r[1]];
-  const word = src.split("\n")[d.line - 1]!.slice(d.col - 1).match(/^[A-Za-z_]\w*/);
-  return [d.line, d.col, word ? word[0].length : 1];
+  // A bare caret starts an expression: underline it to where it ends on that line (the first , ; or
+  // closing bracket at depth 0), so std::span<Node>(x) is marked whole, not just "std".
+  const rest = src.split("\n")[d.line - 1]!.slice(d.col - 1);
+  let depth = 0, end = 0;
+  for (; end < rest.length; end++) {
+    const c = rest[end]!;
+    if ("([{<".includes(c)) depth++;
+    else if (")]}>".includes(c)) { if (depth === 0) break; depth--; }
+    else if ((c === "," || c === ";") && depth === 0) break;
+  }
+  const span = rest.slice(0, end).trimEnd();
+  return [d.line, d.col, span.length || 1];
 }
 
 function main(argv: string[]) {

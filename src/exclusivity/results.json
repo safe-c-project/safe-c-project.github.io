@@ -163,7 +163,7 @@
    "mark": [
     3,
     35,
-    4
+    14
    ],
    "notes": []
   }
@@ -187,7 +187,7 @@
    "mark": [
     18,
     19,
-    3
+    34
    ],
    "notes": []
   }
@@ -227,17 +227,17 @@
   "cpp": {
    "error": "error: the range-for loop's iterator points into 'v', which a later call may move or free before the range-for loop's iterator is used",
    "mark": [
-    3,
-    8,
-    19
+    4,
+    17,
+    1
    ],
    "notes": [
     [
-     3,
+     6,
      "note: this call may move or free what 'v' holds"
     ],
     [
-     3,
+     4,
      "note: the range-for loop's iterator is used here; loop over indexes instead, or collect the changes and make them after the loop"
     ]
    ]
