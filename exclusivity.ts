@@ -1,14 +1,13 @@
-// The /docs/exclusivity/ page: safe-c-docs/exclusivity.md with each rule's code shown as a Rust / Safe C++
-// pair, plus single Safe C++ panes for the "C++ this rule refuses" examples. The prose comes from the markdown; the code is the full programs in src/exclusivity/, and the
+// The /docs/exclusivity/ page: safe-c-docs/exclusivity.md with each rule's code shown as a Safe C++ pane and
+// its Rust equivalent folded under it, plus single Safe C++ panes for each rule's "In C++" examples. The prose comes from the markdown; the code is the full programs in src/exclusivity/, and the
 // squiggles and error lines come from src/exclusivity/results.json, written by exclusivity-verify.ts from
 // real rustc and Safe C++ runs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { esc, lineHtml, playLink, type Lang } from "./landing";
-import type { Diag, Results } from "./exclusivity-verify";
+import { RUST_PLAY, type Diag, type Results } from "./exclusivity-verify";
 
 const DIR = join(import.meta.dir, "src", "exclusivity");
-const RUST_PLAY = "https://play.rust-lang.org/?version=stable&mode=debug&edition=2021&code=";
 
 // One sentence under a rule heading that has no prose before its first example.
 const LEAD: Record<number, string> = {
@@ -56,7 +55,9 @@ ${p.diag ? errHtml(p.diag) : ""}${p.okNote ? `<p class="okn">Line${p.ok!.length 
 <a class="try" href="${esc(href)}">${p.lang === "rust" ? "Open in the Rust Playground" : "Open in the Safe C++ playground"}</a></figure>`;
 }
 
-const pair = (a: Pane, b: Pane) => `<div class="pair">${paneHtml(a)}${paneHtml(b)}</div>`;
+// The Safe C++ pane at full width, the Rust one closed under it: the page leads with C++.
+const pair = (rust: Pane, cpp: Pane) =>
+  `<div class="one">${paneHtml(cpp)}</div><details class="rs"><summary>Rust equivalent</summary>${paneHtml(rust)}</details>`;
 
 export function exclusivityHtml(text: string, md: (s: string) => string): string {
   const res: Results = JSON.parse(readFileSync(join(DIR, "results.json"), "utf8"));
@@ -75,7 +76,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
     return r;
   };
 
-  // A marked <table> pair: the md's short excerpt is replaced by the full programs src/exclusivity/<k>.{rs,cpp}.
+  // A marked pair: the md's short excerpts is replaced by the full programs src/exclusivity/<k>.{rs,cpp}.
   const examplePair = (k: string, n: number) => {
     const r = entry(k, n);
     if (!r.rust || !r.cpp) throw new Error(`exclusivity.md rule ${n}: example ${k} needs both a Rust and a C++ result`);
@@ -94,21 +95,28 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
         { lang: "cpp", file: "4.cpp", code: lines.join("\n"), ok, okNote: OK_NOTE["4"], first: ok[0], caption: `lines ${ok[0]}-${ok.at(-1)} of the program above` });
     },
   };
-  const cppExample = (k: string, label: string, why: string, n: number) => {
+  // accepted: a cpp-ok example, which the verifier compiled with no diagnostics at all.
+  const cppExample = (k: string, label: string, why: string, n: number, accepted = false) => {
     const r = entry(k, n);
-    if (!r.cpp) throw new Error(`exclusivity.md rule ${n}: C++ example ${k} has no C++ result`);
+    if (accepted ? r.cpp || r.cppOk.length : !r.cpp)
+      throw new Error(`exclusivity.md rule ${n}: C++ example ${k} ${accepted ? "is marked cpp-ok but has a C++ error" : "has no C++ result"}`);
     if (r.cppOk.length && !OK_NOTE[k]) throw new Error(`exclusivity.ts: C++ example ${k} has accepted lines but no OK_NOTE`);
-    return `<div class="cx"><p>${inline(md, why)}</p>${paneHtml({ lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, caption: esc(label), ok: r.cppOk, okNote: r.cppOk.length ? OK_NOTE[k] : undefined })}</div>`;
+    return `<div class="cx"><p>${inline(md, why)}</p>${paneHtml({ lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, caption: inline(md, label), ok: r.cppOk, okNote: r.cppOk.length ? OK_NOTE[k] : undefined })}</div>`;
   };
 
   // Every code example in a rule section is chosen by a marker comment, never by position:
-  //   <!-- example: K --> before a <table> (or alone, for a noTable key): a Rust / Safe C++ pair
-  //   <!-- cpp-example: K --> before "**Label.** sentence", a cpp block and a text block: one Safe C++ pane
-  // Adjacent C++ examples share a two-column grid.
+  //   <!-- example: K --> before a cpp block, its link and a "Rust equivalent" <details> (or alone, for a
+  //     noTable key): a Safe C++ pane with the Rust one folded under it
+  //   <!-- cpp-example: K --> before "**Label.** sentence", a cpp block, a text block and a link: one Safe C++ pane
+  //   <!-- cpp-ok: K --> before "**Accepted: label.** sentence", a cpp block and a link: one accepted pane
+  // Adjacent C++ examples share a two-column grid. The links themselves are checked by exclusivity-verify.ts.
+  const LINK = (name: string) => `\\[Open in the ${name}\\]\\([^)\\s]*\\)\\n`;
+  const CODE = (lang: string) => `\`\`\`${lang}\\n[\\s\\S]*?\\n\`\`\`\\n`;
   const TOKEN = new RegExp([
-    /<!-- example: ([\w-]+) -->\n<table>[\s\S]*?<\/table>\n+Try both:[^\n]*\n/.source,
-    /<!-- example: ([\w-]+) -->\n(?!<table>)/.source,
-    /<!-- cpp-example: ([\w-]+) -->\n\*\*(.+?)\.\*\* ([^\n]+)\n\n```cpp\n[\s\S]*?\n```\n\n```text\n[\s\S]*?\n```\n/.source,
+    `<!-- example: ([\\w-]+) -->\\n${CODE("cpp")}\\n${LINK("Safe C\\+\\+ playground")}\\n<details><summary>Rust equivalent</summary>\\n\\n${CODE("rust")}\\n${LINK("Rust Playground")}\\n</details>\\n`,
+    /<!-- example: ([\w-]+) -->\n(?!```)/.source,
+    `<!-- cpp-example: ([\\w-]+) -->\\n\\*\\*(.+?)\\.\\*\\* ([^\\n]+)\\n\\n${CODE("cpp")}\\n${CODE("text")}\\n${LINK("Safe C\\+\\+ playground")}`,
+    `<!-- cpp-ok: ([\\w-]+) -->\\n\\*\\*Accepted: (.+?)\\.\\*\\* ([^\\n]+)\\n\\n${CODE("cpp")}\\n${LINK("Safe C\\+\\+ playground")}`,
   ].join("|"), "g");
 
   let html = md(intro);
@@ -120,9 +128,6 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
     const n = +num, row = rows.get(n);
     if (!row) throw new Error(`exclusivity.md rule ${n}: no summary row`);
     const body = part.slice(part.indexOf("\n") + 1);
-    for (const m of body.matchAll(/<table>/g))
-      if (!/<!-- example: [\w-]+ -->\n$/.test(body.slice(0, m.index)))
-        throw new Error(`exclusivity.md rule ${n}: a <table> with no <!-- example: K --> marker`);
 
     // Chunks of markdown and rendered examples, in order.
     const out: ({ md: string } | { cx: string } | { html: string })[] = [];
@@ -134,12 +139,17 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
       else if (m[2]) {
         if (!noTable[m[2]]) throw new Error(`exclusivity.md rule ${n}: example ${m[2]} has no <table> after its marker`);
         out.push({ html: noTable[m[2]]!(n) });
-      } else out.push({ cx: cppExample(m[3]!, m[4]!, m[5]!, n) });
+      } else if (m[3]) out.push({ cx: cppExample(m[3], m[4]!, m[5]!, n) });
+      else out.push({ cx: cppExample(m[6]!, m[7]!, m[8]!, n, true) });
     }
     out.push({ md: body.slice(at) });
-    for (const c of out)
-      if ("md" in c && /<!-- (example|cpp-example):/.test(c.md))
-        throw new Error(`exclusivity.md rule ${n}: a marker the renderer can't match: ${c.md.match(/<!-- .*? -->/)![0]}`);
+    // Whatever is left is prose: a marker, C++ block, Rust pair or link left in it is an example the
+    // renderer didn't match, so the build stops rather than show it as plain markdown.
+    for (const c of out) {
+      if (!("md" in c)) continue;
+      const bad = c.md.match(/<!-- (?:example|cpp-example|cpp-ok):.*?-->|```cpp|<table>|<summary>Rust equivalent|\[Open in the [^\]]*\]/);
+      if (bad) throw new Error(`exclusivity.md rule ${n}: an example the renderer can't match, at "${bad[0]}"`);
+    }
 
     let sec = md(`## ${title}`);
     const firstMd = out[0] as { md: string };
@@ -176,10 +186,20 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
 
 export const EXCLUSIVITY_CSS = `
 main:has(.ex){max-width:1000px}
+.ex .one{margin:18px 0 10px}
+.ex details.rs{margin:0 0 20px}
+.ex details.rs>summary{cursor:pointer;display:inline-block;padding:4px 0;font-size:14.5px;font-weight:600;color:var(--navy);list-style:none}
+.ex details.rs>summary::-webkit-details-marker{display:none}
+.ex details.rs>summary::before{content:"\\25B8";display:inline-block;width:1.2em;transition:transform .15s}
+.ex details.rs[open]>summary::before{transform:rotate(90deg)}
+.ex details.rs[open]>summary{margin-bottom:8px}
+.ex details:not(.rs){margin:0 0 16px}
+.ex details:not(.rs)>summary{cursor:pointer;font-weight:600;color:var(--navy)}
 .ex .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:18px 0 20px;align-items:start}
 .ex .pane{margin:0;background:var(--navy);border-radius:10px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
 .ex figcaption{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;font-size:13.5px;font-weight:650;color:#e6edf3;border-bottom:1px solid #1f3d5e}
 .ex figcaption .cap{font-weight:400;color:#a9bacb}
+.ex figcaption code{background:#13263b;color:#e6edf3}
 .ex .stat{font-weight:600}.ex .stat.no{color:#ff9b9b}.ex .stat.yes{color:#8fe3a8}
 .ex .pane pre{margin:0;border-radius:0;padding:10px 0;white-space:pre-wrap;font-size:12.5px;line-height:1.7}
 .ex .pane pre code{font-size:12.5px;line-height:1.7}

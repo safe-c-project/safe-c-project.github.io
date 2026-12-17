@@ -1,14 +1,17 @@
 // Runs rustc and Safe C++ on the /docs/exclusivity/ examples (src/exclusivity/) and checks each one still
 // fails with its expected first error, and that the lines the page marks as accepted get no diagnostic.
 // The page's squiggles and error lines come from src/exclusivity/results.json, which this script writes,
-// so the site build needs no compilers.
+// so the site build needs no compilers. It also checks that every playground link in exclusivity.md opens
+// the program file under the marker it sits in, so the links can't drift from the programs.
 //
 // Usage:
-//   bun exclusivity-verify.ts --clang <Safe C++ clang++> [--write]
+//   bun exclusivity-verify.ts --clang <Safe C++ clang++> [--md <exclusivity.md>] [--write]
+// --md defaults to safe-c-docs/exclusivity.md in the checkout that holds the compiler (<root>/build.noindex/bin/clang++).
 // Without --write it also fails if results.json differs from what the compilers print now.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
+import { inflateRawSync } from "node:zlib";
 
 export type Mark = [number, number, number]; // line, column, length; 1-based
 // notes: [line, text] for the compiler's span labels (rustc) or notes (clang) on that error.
@@ -22,7 +25,12 @@ export const RESULTS = join(DIR, "results.json");
 // point at, and the C++ lines the page shows as accepted where Rust refuses the same thing.
 // cleanWithout: the C++ program with these lines removed must compile with no diagnostics. A flow error
 // names only one of the calls that end a borrow, so "no diagnostic on line 6" alone doesn't show line 6 is fine.
-const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; cppOk?: number[]; cleanWithout?: number[] }> = {
+// clean: the program must compile with no diagnostics at all, warnings included (the accepted example per rule).
+const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; cppOk?: number[]; cleanWithout?: number[]; clean?: true }> = {
+  "1ok": { clean: true },
+  "2ok": { clean: true },
+  "3ok": { clean: true },
+  "4ok": { clean: true },
   "1": { rust: ["E0133", 7], cpp: ["a mutable global or static variable is not allowed", 3] },
   "1a": { cpp: ["a mutable global or static variable is not allowed in Safe C++", 4] },
   "1b": { cpp: ["a field holding a raw pointer, reference or view is not allowed in Safe C++", 3] },
@@ -40,6 +48,39 @@ const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; 
   "4c": { cpp: ["stack memory associated with local variable 'key' is returned", 23], cppOk: [15, 16, 17, 18, 19] },
   "4d": { cpp: ["local variable 'tmp' does not live long enough", 18], cppOk: [15] },
 };
+
+// Safe C examples (the md's "Safe C" section): the first error and its line. Not in results.json: the page
+// shows them as plain markdown.
+const C_EXPECT: Record<string, [string, number]> = {
+  "grow": ["two arguments of 'grow' reach the same owner and it may change one", 15],
+};
+
+export const SITE = "https://safe-c-project.github.io";
+export const RUST_PLAY = "https://play.rust-lang.org/?version=stable&mode=debug&edition=2021&code=";
+const LINK_FILE: Record<string, string> = { "Safe C++ playground": "cpp", "Safe C playground": "c", "Rust Playground": "rs" };
+
+// Each playground link in the md, with the marker it sits under: a marker's chunk runs to the next marker or heading.
+export function mdLinks(md: string): { key?: string; kind?: string; text: string; url: string; at: number }[] {
+  const out: { key?: string; kind?: string; text: string; url: string; at: number }[] = [];
+  let key: string | undefined, kind: string | undefined;
+  const re = /<!-- (example|cpp-example|cpp-ok|c-example): ([\w-]+) -->|^#.*$|\[Open in the ([^\]]+)\]\(([^)\s]*)\)/gm;
+  for (const m of md.matchAll(re)) {
+    if (m[1]) { kind = m[1]; key = m[2]; }
+    else if (m[3]) out.push({ key, kind, text: m[3], url: m[4]!, at: m.index! });
+    else key = kind = undefined;
+  }
+  return out;
+}
+
+// The program a link opens, or an error string.
+export function decodeLink(text: string, url: string): string | Error {
+  const ext = LINK_FILE[text];
+  if (!ext) return new Error(`unknown link text "Open in the ${text}"`);
+  if (ext === "rs") return url.startsWith(RUST_PLAY) ? decodeURIComponent(url.slice(RUST_PLAY.length)) : new Error("not a Rust Playground link");
+  const m = url.match(/^https:\/\/safe-c-project\.github\.io\/playground\/#lang=(c|cpp)&code=d\.([\w-]+)$/);
+  if (!m || m[1] !== ext) return new Error(`not a ${ext} playground share link`);
+  return inflateRawSync(Buffer.from(m[2]!, "base64url")).toString();
+}
 
 function run(args: string[]): string {
   const r = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
@@ -61,8 +102,8 @@ function rust(file: string): Diag | undefined {
 }
 
 type ClangDiag = { line: number; col: number; range?: [number, number, number, number]; level: string; msg: string };
-function clang(cxx: string, file: string): ClangDiag[] {
-  const args = [cxx, "-std=c++23", "-fsafe-cxx", "-fsyntax-only", "-fdiagnostics-print-source-range-info", "-fno-color-diagnostics", file];
+function clang(cxx: string, file: string, c = false): ClangDiag[] {
+  const args = [cxx, ...(c ? ["-x", "c", "-fsafe-c"] : ["-std=c++23", "-fsafe-cxx"]), "-fsyntax-only", "-fdiagnostics-print-source-range-info", "-fno-color-diagnostics", file];
   if (process.platform === "darwin") args.splice(1, 0, "-isysroot", run(["xcrun", "--show-sdk-path"]).trim());
   const out = run(args);
   const ds: ClangDiag[] = [];
@@ -114,9 +155,13 @@ function main(argv: string[]) {
         fail(`${name}.rs: expected ${exp.rust[0]} on line ${exp.rust[1]}, got ${r.error} on line ${r.mark[0]}`);
       results[name]!.rust = r;
     }
-    if (!exp.cpp) continue;
     const file = join(DIR, `${name}.cpp`);
     const ds = clang(cxx, file);
+    if (exp.clean) {
+      if (ds.length) fail(`${name}.cpp: shown as accepted but gets ${ds[0]!.level} on line ${ds[0]!.line}: ${ds[0]!.msg}`);
+      continue;
+    }
+    if (!exp.cpp) continue;
     const fi = ds.findIndex((d) => d.level === "error"), first = ds[fi];
     if (!first) { fail(`${name}.cpp: clang reports no error`); continue; }
     if (!first.msg.startsWith(exp.cpp[0]) || first.line !== exp.cpp[1])
@@ -134,6 +179,41 @@ function main(argv: string[]) {
     }
     results[name]!.cpp = { error: `error: ${first.msg}`, mark: clangMark(first, readFileSync(file, "utf8")), notes };
   }
+  for (const [name, [msg, line]] of Object.entries(C_EXPECT)) {
+    const first = clang(cxx, join(DIR, `${name}.c`), true).find((d) => d.level === "error");
+    if (!first || !first.msg.startsWith(msg) || first.line !== line)
+      fail(`${name}.c: expected "${msg}" on line ${line}, got ${first ? `"${first.msg}" on line ${first.line}` : "no error"}`);
+  }
+
+  // Links: each one opens its marker's program, and each marker has the links its kind needs.
+  const mi = argv.indexOf("--md");
+  const mdPath = mi >= 0 ? argv[mi + 1]! : join(dirname(cxx), "../../safe-c-docs/exclusivity.md");
+  if (!existsSync(mdPath)) fail(`${mdPath}: not found; pass --md`);
+  else {
+    const md = readFileSync(mdPath, "utf8");
+    const links = mdLinks(md);
+    const seen = new Map<string, string[]>();
+    for (const l of links) {
+      const where = `exclusivity.md line ${md.slice(0, l.at).split("\n").length}`;
+      if (!l.key) { fail(`${where}: "Open in the ${l.text}" is under no example marker`); continue; }
+      const ext = LINK_FILE[l.text], file = join(DIR, `${l.key}.${ext}`);
+      const got = decodeLink(l.text, l.url);
+      if (got instanceof Error) { fail(`${where}: ${got.message}`); continue; }
+      if (!existsSync(file)) { fail(`${where}: no program ${l.key}.${ext}`); continue; }
+      if (got !== readFileSync(file, "utf8")) fail(`${where}: link does not open ${l.key}.${ext}; regenerate it from the file`);
+      seen.set(`${l.kind} ${l.key}`, [...(seen.get(`${l.kind} ${l.key}`) ?? []), ext!]);
+    }
+    // A pair needs its C++ and Rust links; a single pane its one link. A marker alone (4b) shows no code in the md.
+    const need: Record<string, string[]> = { example: ["cpp", "rs"], "cpp-example": ["cpp"], "cpp-ok": ["cpp"], "c-example": ["c"] };
+    for (const m of md.matchAll(/<!-- (example|cpp-example|cpp-ok|c-example): ([\w-]+) -->\n(.)/g)) {
+      if (m[1] === "example" && m[3] !== "`") continue;
+      const got = (seen.get(`${m[1]} ${m[2]}`) ?? []).sort().join(","), want = need[m[1]!]!.sort().join(",");
+      if (got !== want) fail(`exclusivity.md ${m[1]} ${m[2]}: links to [${got}], expected [${want}]`);
+    }
+    for (const k of Object.keys(C_EXPECT)) if (!seen.has(`c-example ${k}`)) fail(`exclusivity.md: no c-example marker for ${k}.c`);
+    console.log(`links: ${links.length} checked`);
+  }
+
   const json = JSON.stringify(results, null, 1) + "\n";
   if (write) writeFileSync(RESULTS, json);
   else if (!existsSync(RESULTS) || readFileSync(RESULTS, "utf8") !== json)
