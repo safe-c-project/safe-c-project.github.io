@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 export type Mark = [number, number, number]; // line, column, length; 1-based
 // notes: [line, text] for the compiler's span labels (rustc) or notes (clang) on that error.
 export type Diag = { error: string; mark: Mark; notes: [number, string][] };
-export type Results = Record<string, { rust: Diag; cpp?: Diag; cppOk: number[] }>;
+export type Results = Record<string, { rust?: Diag; cpp?: Diag; cppOk: number[] }>;
 
 const DIR = join(import.meta.dir, "src", "exclusivity");
 export const RESULTS = join(DIR, "results.json");
@@ -22,13 +22,23 @@ export const RESULTS = join(DIR, "results.json");
 // point at, and the C++ lines the page shows as accepted where Rust refuses the same thing.
 // cleanWithout: the C++ program with these lines removed must compile with no diagnostics. A flow error
 // names only one of the calls that end a borrow, so "no diagnostic on line 6" alone doesn't show line 6 is fine.
-const EXPECT: Record<string, { rust: [string, number]; cpp?: [string, number]; cppOk?: number[]; cleanWithout?: number[] }> = {
-  "1": { rust: ["E0499", 4], cpp: ["'r' points into 'v'", 5], cppOk: [6], cleanWithout: [7] },
-  "2": { rust: ["E0515", 15], cpp: ["stack memory associated with local variable 'tmp' is returned", 16], cppOk: [4, 5, 6, 7] },
-  "2b": { rust: ["E0106", 3] },
-  "3": { rust: ["E0499", 8], cpp: ["an argument that overlaps a mutable reference argument", 10] },
-  "4": { rust: ["E0133", 7], cpp: ["a mutable global or static variable is not allowed", 3] },
-  "5": { rust: ["E0594", 7], cpp: ["a function taking writable references handed to a library function", 16] },
+const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; cppOk?: number[]; cleanWithout?: number[] }> = {
+  "1": { rust: ["E0133", 7], cpp: ["a mutable global or static variable is not allowed", 3] },
+  "1a": { cpp: ["a mutable global or static variable is not allowed in Safe C++", 4] },
+  "1b": { cpp: ["a field holding a raw pointer, reference or view is not allowed in Safe C++", 3] },
+  "2": { rust: ["E0499", 8], cpp: ["an argument that overlaps a mutable reference argument", 10] },
+  "2a": { cpp: ["an argument that overlaps a mutable reference argument", 7] },
+  "2b": { cpp: ["a view that overlaps one already in the container is not allowed in Safe C++", 18] },
+  "2c": { rust: ["E0594", 7], cpp: ["a function taking writable references handed to a library function", 16] },
+  "3": { rust: ["E0499", 4], cpp: ["'r' points into 'v'", 5], cppOk: [6], cleanWithout: [7] },
+  "3a": { cpp: ["the range-for loop's iterator points into 'v', which a later call may move or free", 3] },
+  "3b": { cpp: ["'first' points into 's'", 7] },
+  "4": { rust: ["E0515", 15], cpp: ["stack memory associated with local variable 'tmp' is returned", 16], cppOk: [4, 5, 6, 7] },
+  "4a": { cpp: ["stack memory associated with local variable 'g' is returned", 4] },
+  "4b": { rust: ["E0106", 3] },
+  "4b-cpp": { cpp: ["temporary object does not live long enough", 8] },
+  "4c": { cpp: ["stack memory associated with local variable 'key' is returned", 23], cppOk: [15, 16, 17, 18, 19] },
+  "4d": { cpp: ["local variable 'tmp' does not live long enough", 18], cppOk: [15] },
 };
 
 function run(args: string[]): string {
@@ -85,11 +95,15 @@ function main(argv: string[]) {
   let bad = 0;
   const fail = (msg: string) => { console.error("FAIL " + msg); bad++; };
   for (const [name, exp] of Object.entries(EXPECT)) {
-    const r = rust(join(DIR, `${name}.rs`));
-    if (!r) { fail(`${name}.rs: rustc reports no error`); continue; }
-    if (!r.error.startsWith(`error[${exp.rust[0]}]`) || r.mark[0] !== exp.rust[1])
-      fail(`${name}.rs: expected ${exp.rust[0]} on line ${exp.rust[1]}, got ${r.error} on line ${r.mark[0]}`);
-    results[name] = { rust: r, cppOk: exp.cppOk ?? [] };
+    results[name] = { cppOk: exp.cppOk ?? [] };
+    // C++-only entries (the "C++ this rule refuses" examples) have no Rust program.
+    if (exp.rust) {
+      const r = rust(join(DIR, `${name}.rs`));
+      if (!r) { fail(`${name}.rs: rustc reports no error`); continue; }
+      if (!r.error.startsWith(`error[${exp.rust[0]}]`) || r.mark[0] !== exp.rust[1])
+        fail(`${name}.rs: expected ${exp.rust[0]} on line ${exp.rust[1]}, got ${r.error} on line ${r.mark[0]}`);
+      results[name]!.rust = r;
+    }
     if (!exp.cpp) continue;
     const file = join(DIR, `${name}.cpp`);
     const ds = clang(cxx, file);

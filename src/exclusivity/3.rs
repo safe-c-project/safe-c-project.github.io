@@ -1,9 +1,8 @@
-fn f(x: &mut i32, vec: &mut Vec<i32>) {
-    vec.push(*x);
-    *x = 1;
-}
-
 fn main() {
-    let mut vec = vec![1];
-    f(&mut vec[0], &mut vec); // error: vec[0] overlaps vec
+    let mut v = vec![1, 2];
+    let r = &mut v[0];
+    v[1] = 7; // error: Rust ends r at any other use of v
+    v.push(3);
+    *r = 5;
+    println!("{:?}", v);
 }

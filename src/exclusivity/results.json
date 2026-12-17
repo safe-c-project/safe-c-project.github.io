@@ -1,90 +1,32 @@
 {
  "1": {
+  "cppOk": [],
   "rust": {
-   "error": "error[E0499]: cannot borrow `v` as mutable more than once at a time",
+   "error": "error[E0133]: use of mutable static is unsafe and requires unsafe function or block",
    "mark": [
-    4,
+    7,
     5,
-    1
-   ],
-   "notes": [
-    [
-     3,
-     "first mutable borrow occurs here"
-    ],
-    [
-     4,
-     "second mutable borrow occurs here"
-    ],
-    [
-     6,
-     "first borrow later used here"
-    ]
-   ]
-  },
-  "cppOk": [
-   6
-  ],
-  "cpp": {
-   "error": "error: 'r' points into 'v', which a later call may move or free before 'r' is used",
-   "mark": [
-    5,
-    12,
-    1
+    7
    ],
    "notes": [
     [
      7,
-     "note: this call may move or free what 'v' holds"
-    ],
-    [
-     8,
-     "note: 'r' is used here; keep an index instead of a reference, iterator or view, or take it again after the call"
-    ]
-   ]
-  }
- },
- "2": {
-  "rust": {
-   "error": "error[E0515]: cannot return value referencing local variable `tmp`",
-   "mark": [
-    15,
-    5,
-    16
-   ],
-   "notes": [
-    [
-     15,
-     "returns a value referencing data owned by the current function"
-    ],
-    [
-     15,
-     "`tmp` is borrowed here"
+     "use of mutable static"
     ]
    ]
   },
-  "cppOk": [
-   4,
-   5,
-   6,
-   7
-  ],
   "cpp": {
-   "error": "error: stack memory associated with local variable 'tmp' is returned",
+   "error": "error: a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
    "mark": [
-    16,
-    15,
-    3
+    3,
+    5,
+    7
    ],
-   "notes": [
-    [
-     16,
-     "note: returned here"
-    ]
-   ]
+   "notes": []
   }
  },
- "3": {
+ "2": {
+  "cppOk": [],
   "rust": {
    "error": "error[E0499]: cannot borrow `vec` as mutable more than once at a time",
    "mark": [
@@ -107,7 +49,6 @@
     ]
    ]
   },
-  "cppOk": [],
   "cpp": {
    "error": "error: an argument that overlaps a mutable reference argument is not allowed in Safe C++; pass the object once, or copy what the call needs first",
    "mark": [
@@ -118,33 +59,141 @@
    "notes": []
   }
  },
- "4": {
+ "3": {
+  "cppOk": [
+   6
+  ],
   "rust": {
-   "error": "error[E0133]: use of mutable static is unsafe and requires unsafe function or block",
+   "error": "error[E0499]: cannot borrow `v` as mutable more than once at a time",
    "mark": [
-    7,
+    4,
     5,
-    7
+    1
+   ],
+   "notes": [
+    [
+     3,
+     "first mutable borrow occurs here"
+    ],
+    [
+     4,
+     "second mutable borrow occurs here"
+    ],
+    [
+     6,
+     "first borrow later used here"
+    ]
+   ]
+  },
+  "cpp": {
+   "error": "error: 'r' points into 'v', which a later call may move or free before 'r' is used",
+   "mark": [
+    5,
+    12,
+    1
    ],
    "notes": [
     [
      7,
-     "use of mutable static"
+     "note: this call may move or free what 'v' holds"
+    ],
+    [
+     8,
+     "note: 'r' is used here; keep an index instead of a reference, iterator or view, or take it again after the call"
+    ]
+   ]
+  }
+ },
+ "4": {
+  "cppOk": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "rust": {
+   "error": "error[E0515]: cannot return value referencing local variable `tmp`",
+   "mark": [
+    15,
+    5,
+    16
+   ],
+   "notes": [
+    [
+     15,
+     "returns a value referencing data owned by the current function"
+    ],
+    [
+     15,
+     "`tmp` is borrowed here"
     ]
    ]
   },
+  "cpp": {
+   "error": "error: stack memory associated with local variable 'tmp' is returned",
+   "mark": [
+    16,
+    15,
+    3
+   ],
+   "notes": [
+    [
+     16,
+     "note: returned here"
+    ]
+   ]
+  }
+ },
+ "1a": {
   "cppOk": [],
   "cpp": {
    "error": "error: a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
    "mark": [
-    3,
-    5,
-    7
+    4,
+    26,
+    5
    ],
    "notes": []
   }
  },
- "5": {
+ "1b": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: a field holding a raw pointer, reference or view is not allowed in Safe C++; store an owning type (std::string, std::vector, std::unique_ptr, std::shared_ptr) or an index, or to keep the borrow, mark the class [[gsl::Pointer]] ([[clang::lifetime_params]] for several borrows) and give it a constructor taking what it borrows",
+   "mark": [
+    3,
+    35,
+    4
+   ],
+   "notes": []
+  }
+ },
+ "2a": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: an argument that overlaps a mutable reference argument is not allowed in Safe C++; pass the object once, or copy what the call needs first",
+   "mark": [
+    7,
+    16,
+    1
+   ],
+   "notes": []
+  }
+ },
+ "2b": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: a view that overlaps one already in the container is not allowed in Safe C++; a function given the container may write through one view while it reads another; keep views that overlap in separate containers, or store indices",
+   "mark": [
+    18,
+    19,
+    3
+   ],
+   "notes": []
+  }
+ },
+ "2c": {
+  "cppOk": [],
   "rust": {
    "error": "error[E0594]: cannot assign to `a[_]`, which is behind a `&` reference",
    "mark": [
@@ -163,7 +212,6 @@
     ]
    ]
   },
-  "cppOk": [],
   "cpp": {
    "error": "error: a function taking writable references handed to a library function is not allowed in Safe C++; the library may pass the same object twice; take views as views of const (std::span<const T>) and other parameters by value or const reference",
    "mark": [
@@ -174,7 +222,67 @@
    "notes": []
   }
  },
- "2b": {
+ "3a": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: the range-for loop's iterator points into 'v', which a later call may move or free before the range-for loop's iterator is used",
+   "mark": [
+    3,
+    8,
+    19
+   ],
+   "notes": [
+    [
+     3,
+     "note: this call may move or free what 'v' holds"
+    ],
+    [
+     3,
+     "note: the range-for loop's iterator is used here; loop over indexes instead, or collect the changes and make them after the loop"
+    ]
+   ]
+  }
+ },
+ "3b": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: 'first' points into 's', which a later call may move or free before 'first' is used",
+   "mark": [
+    7,
+    28,
+    1
+   ],
+   "notes": [
+    [
+     8,
+     "note: this call may move or free what 's' holds"
+    ],
+    [
+     9,
+     "note: 'first' is used here; keep an index instead of a reference, iterator or view, or take it again after the call"
+    ]
+   ]
+  }
+ },
+ "4a": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: stack memory associated with local variable 'g' is returned",
+   "mark": [
+    4,
+    73,
+    1
+   ],
+   "notes": [
+    [
+     4,
+     "note: returned here"
+    ]
+   ]
+  }
+ },
+ "4b": {
+  "cppOk": [],
   "rust": {
    "error": "error[E0106]: missing lifetime specifier",
    "mark": [
@@ -188,7 +296,73 @@
      "expected named lifetime parameter"
     ]
    ]
-  },
-  "cppOk": []
+  }
+ },
+ "4b-cpp": {
+  "cppOk": [],
+  "cpp": {
+   "error": "error: temporary object does not live long enough",
+   "mark": [
+    8,
+    29,
+    19
+   ],
+   "notes": [
+    [
+     8,
+     "note: temporary object is destroyed here"
+    ],
+    [
+     9,
+     "note: later used here"
+    ]
+   ]
+  }
+ },
+ "4c": {
+  "cppOk": [
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "cpp": {
+   "error": "error: stack memory associated with local variable 'key' is returned",
+   "mark": [
+    23,
+    18,
+    3
+   ],
+   "notes": [
+    [
+     24,
+     "note: returned here"
+    ]
+   ]
+  }
+ },
+ "4d": {
+  "cppOk": [
+   15
+  ],
+  "cpp": {
+   "error": "error: local variable 'tmp' does not live long enough",
+   "mark": [
+    18,
+    17,
+    3
+   ],
+   "notes": [
+    [
+     19,
+     "note: local variable 'tmp' is destroyed here"
+    ],
+    [
+     20,
+     "note: later used here"
+    ]
+   ]
+  }
  }
 }

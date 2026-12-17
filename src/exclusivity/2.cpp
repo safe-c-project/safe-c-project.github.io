@@ -1,22 +1,12 @@
-#include <string>
-#include <string_view>
+#include <vector>
 
-// No annotation: the body returns a, so the result borrows only from a.
-std::string_view pick(const std::string &a, const std::string &b) {
-  return a;
-}
-
-std::string_view ok(const std::string &kept) {
-  std::string tmp = "tmp";
-  return pick(kept, tmp);  // fine: the result borrows only from kept
-}
-
-std::string_view dangles(const std::string &kept) {
-  std::string tmp = "tmp";
-  return pick(tmp, kept);  // error: the result borrows from tmp
+void f(int &x, std::vector<int> &vec) {
+  vec.push_back(x);  // may move the buffer x points into
+  x = 1;
 }
 
 int main() {
-  std::string a = "a", b = "b";
-  return ok(a).size() + dangles(b).size();
+  std::vector<int> vec = {1};
+  f(vec[0], vec);  // error: vec[0] overlaps vec
+  return vec[0];
 }

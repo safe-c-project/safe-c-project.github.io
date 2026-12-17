@@ -1,8 +1,9 @@
+use std::sync::atomic::{AtomicI32, Ordering};
+
+static mut COUNTER: i32 = 0;
+static HITS: AtomicI32 = AtomicI32::new(0);
+
 fn main() {
-    let mut v = vec![1, 2];
-    let r = &mut v[0];
-    v[1] = 7; // error: Rust ends r at any other use of v
-    v.push(3);
-    *r = 5;
-    println!("{:?}", v);
+    COUNTER += 1; // error: use of mutable static is unsafe
+    HITS.fetch_add(1, Ordering::Relaxed); // fine
 }

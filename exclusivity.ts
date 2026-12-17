@@ -1,5 +1,5 @@
 // The /docs/exclusivity/ page: safe-c-docs/exclusivity.md with each rule's code shown as a Rust / Safe C++
-// pair. The prose comes from the markdown; the code is the full programs in src/exclusivity/, and the
+// pair, plus single Safe C++ panes for the "C++ this rule refuses" examples. The prose comes from the markdown; the code is the full programs in src/exclusivity/, and the
 // squiggles and error lines come from src/exclusivity/results.json, written by exclusivity-verify.ts from
 // real rustc and Safe C++ runs.
 import { readFileSync } from "node:fs";
@@ -10,17 +10,19 @@ import type { Diag, Results } from "./exclusivity-verify";
 const DIR = join(import.meta.dir, "src", "exclusivity");
 const RUST_PLAY = "https://play.rust-lang.org/?version=stable&mode=debug&edition=2021&code=";
 
-// One sentence under each rule heading. Rule 4's markdown already opens with one.
+// One sentence under a rule heading that has no prose before its first example.
 const LEAD: Record<number, string> = {
-  1: "Safe C++ ends a borrow only when the memory it points into may be freed or moved.",
-  2: "When a call returns a borrow, the caller tracks it as a borrow of the arguments it came from.",
-  3: "A call can't pass the same memory twice when the callee may write through one of the two.",
-  5: "A function the library calls has no checked call site, so it has to work when two of its arguments are the same object.",
+  1: "A function can reach memory only through its arguments and through globals whose memory is never freed or moved.",
+  2: "A call, constructor, container or lambda that receives two borrows can't get overlapping ones when it may write through one of them.",
+  3: "Safe C++ ends a borrow only when the memory it points into may be freed or moved.",
+  4: "When a call returns a borrow, the caller tracks it as a borrow of the arguments it came from, and a struct holding views is tracked the same way.",
 };
 // What the green lines in a Safe C++ pane show: code Rust refuses that Safe C++ accepts.
 const OK_NOTE: Record<string, string> = {
-  "1": "accepted: writing another element can't move the buffer, so <code>r</code> stays valid.",
-  "2": "accepted: no lifetime to write, the body shows the result borrows only from <code>a</code>.",
+  "3": "accepted: writing another element can't move the buffer, so <code>r</code> stays valid.",
+  "4": "accepted: no lifetime to write, the body shows the result borrows only from <code>a</code>.",
+  "4c": "accepted: <code>v</code> borrows from the caller's <code>name</code>.",
+  "4d": "accepted: <code>kept</code> outlives <code>names</code>.",
 };
 
 const inline = (md: (s: string) => string, s: string) => md(s).trim().replace(/^<p>|<\/p>$/g, "");
@@ -58,53 +60,117 @@ const pair = (a: Pane, b: Pane) => `<div class="pair">${paneHtml(a)}${paneHtml(b
 
 export function exclusivityHtml(text: string, md: (s: string) => string): string {
   const res: Results = JSON.parse(readFileSync(join(DIR, "results.json"), "utf8"));
+  const read = (f: string) => readFileSync(join(DIR, f), "utf8");
   const parts = text.split(/^(?=## )/m);
   const intro = parts.shift()!;
   // Summary table rows by rule number: [rule, same, Safe C++ accepts more, Rust accepts more].
   const rows = new Map<number, string[]>();
   for (const m of text.matchAll(/^\| (\d)\. (.*)\|\s*$/gm))
     rows.set(+m[1]!, m[2]!.split("|").map((c) => c.trim()));
+  const used = new Set<string>();
+  const entry = (k: string, n: number) => {
+    const r = res[k];
+    if (!r) throw new Error(`exclusivity.md rule ${n}: example ${k} has no results.json entry`);
+    used.add(k);
+    return r;
+  };
+
+  // A marked <table> pair: the md's short excerpt is replaced by the full programs src/exclusivity/<k>.{rs,cpp}.
+  const examplePair = (k: string, n: number) => {
+    const r = entry(k, n);
+    if (!r.rust || !r.cpp) throw new Error(`exclusivity.md rule ${n}: example ${k} needs both a Rust and a C++ result`);
+    // Rule 4's accepted lines get their own pair (4b), next to the Rust that refuses them.
+    const okHere = k !== "4" && OK_NOTE[k] ? r.cppOk : [];
+    return pair(
+      { lang: "rust", file: `${k}.rs`, code: read(`${k}.rs`), diag: r.rust },
+      { lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, ok: okHere, okNote: okHere.length ? OK_NOTE[k] : undefined });
+  };
+  // A marker with no table: pick with no lifetime. Rust refuses it without <'a>, Safe C++ takes it as written.
+  const noTable: Record<string, (n: number) => string> = {
+    "4b": (n) => {
+      const ok = entry("4", n).cppOk, lines = read("4.cpp").split("\n").slice(ok[0]! - 1, ok.at(-1));
+      return `<p class="sub">The same <code>pick</code> with no lifetime written:</p>` + pair(
+        { lang: "rust", file: "4b.rs", code: read("4b.rs"), diag: entry("4b", n).rust },
+        { lang: "cpp", file: "4.cpp", code: lines.join("\n"), ok, okNote: OK_NOTE["4"], first: ok[0], caption: `lines ${ok[0]}-${ok.at(-1)} of the program above` });
+    },
+  };
+  const cppExample = (k: string, label: string, why: string, n: number) => {
+    const r = entry(k, n);
+    if (!r.cpp) throw new Error(`exclusivity.md rule ${n}: C++ example ${k} has no C++ result`);
+    if (r.cppOk.length && !OK_NOTE[k]) throw new Error(`exclusivity.ts: C++ example ${k} has accepted lines but no OK_NOTE`);
+    return `<div class="cx"><p>${inline(md, why)}</p>${paneHtml({ lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, caption: esc(label), ok: r.cppOk, okNote: r.cppOk.length ? OK_NOTE[k] : undefined })}</div>`;
+  };
+
+  // Every code example in a rule section is chosen by a marker comment, never by position:
+  //   <!-- example: K --> before a <table> (or alone, for a noTable key): a Rust / Safe C++ pair
+  //   <!-- cpp-example: K --> before "**Label.** sentence", a cpp block and a text block: one Safe C++ pane
+  // Adjacent C++ examples share a two-column grid.
+  const TOKEN = new RegExp([
+    /<!-- example: ([\w-]+) -->\n<table>[\s\S]*?<\/table>\n+Try both:[^\n]*\n/.source,
+    /<!-- example: ([\w-]+) -->\n(?!<table>)/.source,
+    /<!-- cpp-example: ([\w-]+) -->\n\*\*(.+?)\.\*\* ([^\n]+)\n\n```cpp\n[\s\S]*?\n```\n\n```text\n[\s\S]*?\n```\n/.source,
+  ].join("|"), "g");
+
   let html = md(intro);
   let rest = "";
   for (const part of parts) {
     const title = part.match(/^## (.*)$/m)![1]!;
     const num = title.match(/^(\d)\. /)?.[1];
     if (!num) { rest += part; continue; }
-    const n = +num, src = (ext: string) => readFileSync(join(DIR, `${n}.${ext}`), "utf8");
-    const r = res[num], row = rows.get(n);
-    if (!r?.cpp || !row) throw new Error(`exclusivity.md rule ${n}: no results.json entry or summary row`);
+    const n = +num, row = rows.get(n);
+    if (!row) throw new Error(`exclusivity.md rule ${n}: no summary row`);
     const body = part.slice(part.indexOf("\n") + 1);
-    const t0 = body.indexOf("<table>"), t1 = body.indexOf("</table>");
-    if (t0 < 0 || t1 < 0) throw new Error(`exclusivity.md rule ${n}: no <table> with the code pair`);
-    let after = body.slice(t1 + "</table>".length);
-    const tryLine = /^Try both:.*$/m;
-    if (!tryLine.test(after)) throw new Error(`exclusivity.md rule ${n}: no "Try both:" line`);
-    after = after.replace(tryLine, "");
-    const whyAt = after.search(/^Why that's enough: /m);
-    const why = whyAt < 0 ? "" : after.slice(whyAt).trim();
-    if (whyAt >= 0) after = after.slice(0, whyAt);
+    for (const m of body.matchAll(/<table>/g))
+      if (!/<!-- example: [\w-]+ -->\n$/.test(body.slice(0, m.index)))
+        throw new Error(`exclusivity.md rule ${n}: a <table> with no <!-- example: K --> marker`);
 
-    html += md(`## ${title}`);
-    const before = body.slice(0, t0).trim();
-    html += before ? md(before) : `<p>${inline(md, LEAD[n] ?? "")}</p>`;
-    // Rule 2's accepted lines get their own pair below, next to the Rust that refuses them.
-    const okHere = n !== 2 && OK_NOTE[num] ? r.cppOk : [];
-    html += pair(
-      { lang: "rust", file: `${n}.rs`, code: src("rs"), diag: r.rust },
-      { lang: "cpp", file: `${n}.cpp`, code: src("cpp"), diag: r.cpp, ok: okHere, okNote: okHere.length ? OK_NOTE[num] : undefined });
-    html += md(after.trim());
-    if (n === 2) {
-      // pick on its own: Rust refuses it without <'a>, Safe C++ takes it as written.
-      const ok = r.cppOk, lines = src("cpp").split("\n").slice(ok[0]! - 1, ok.at(-1));
-      html += `<p class="sub">The same <code>pick</code> with no lifetime written:</p>` + pair(
-        { lang: "rust", file: "2b.rs", code: readFileSync(join(DIR, "2b.rs"), "utf8"), diag: res["2b"]!.rust },
-        { lang: "cpp", file: "2.cpp", code: lines.join("\n"), ok, okNote: OK_NOTE["2"], first: ok[0], caption: `lines ${ok[0]}-${ok.at(-1)} of the program above` });
+    // Chunks of markdown and rendered examples, in order.
+    const out: ({ md: string } | { cx: string } | { html: string })[] = [];
+    let at = 0;
+    for (const m of body.matchAll(TOKEN)) {
+      out.push({ md: body.slice(at, m.index) });
+      at = m.index! + m[0].length;
+      if (m[1]) out.push({ html: examplePair(m[1], n) });
+      else if (m[2]) {
+        if (!noTable[m[2]]) throw new Error(`exclusivity.md rule ${n}: example ${m[2]} has no <table> after its marker`);
+        out.push({ html: noTable[m[2]]!(n) });
+      } else out.push({ cx: cppExample(m[3]!, m[4]!, m[5]!, n) });
     }
+    out.push({ md: body.slice(at) });
+    for (const c of out)
+      if ("md" in c && /<!-- (example|cpp-example):/.test(c.md))
+        throw new Error(`exclusivity.md rule ${n}: a marker the renderer can't match: ${c.md.match(/<!-- .*? -->/)![0]}`);
+
+    let sec = md(`## ${title}`);
+    const firstMd = out[0] as { md: string };
+    if (!firstMd.md.trim()) sec += `<p>${inline(md, LEAD[n] ?? "")}</p>`;
+    let mdBuf = "", grid: string[] = [];
+    const flush = () => {
+      if (mdBuf.trim()) sec += md(mdBuf.trim());
+      mdBuf = "";
+    };
+    const flushGrid = () => {
+      if (grid.length) sec += `<div class="pair cxs">${grid.join("")}</div>`;
+      grid = [];
+    };
+    for (const c of out) {
+      if ("md" in c) { if (c.md.trim()) flushGrid(); mdBuf += c.md; continue; }
+      flush();
+      if ("cx" in c) grid.push(c.cx);
+      else { flushGrid(); sec += c.html; }
+    }
+    flushGrid();
+    flush();
+    sec = sec.replace(/<p>Why that's enough: /g, `<p class="why"><strong>Why that's enough:</strong> `);
     const [, same, cxxMore, rustMore] = row;
     const dd = (label: string, v?: string) => v ? `<dt>${label}</dt><dd>${inline(md, v)}</dd>` : "";
-    html += `<dl class="sd">${dd("Same in both", same)}${dd("Safe C++ accepts more", cxxMore)}${dd("Rust accepts more", rustMore)}</dl>`;
-    if (why) html += md(why).replace(/^<p>Why that's enough: /, `<p class="why"><strong>Why that's enough:</strong> `);
+    const dl = `<dl class="sd">${dd("Same in both", same)}${dd("Safe C++ accepts more", cxxMore)}${dd("Rust accepts more", rustMore)}</dl>`;
+    // The summary row goes just before the rule's "Why that's enough", or at the end of the section.
+    const whyAt = sec.indexOf(`<p class="why">`);
+    html += whyAt < 0 ? sec + dl : sec.slice(0, whyAt) + dl + sec.slice(whyAt);
   }
+  const unused = Object.keys(res).filter((k) => !used.has(k));
+  if (unused.length) throw new Error(`exclusivity.md: results.json examples with no marker: ${unused.join(", ")}`);
   return `<div class="ex">${html}${md(rest)}</div>`;
 }
 
@@ -131,6 +197,7 @@ main:has(.ex){max-width:1000px}
 .ex .try{display:block;margin-top:auto;padding:9px 14px;border-top:1px solid #1f3d5e;font-size:14px;font-weight:600;color:#ffb35c;text-decoration:none}
 .ex .try:hover{color:#fff;background:#12355c}
 .ex .sub{margin:18px 0 -6px}
+.ex .cxs .cx{min-width:0;display:flex;flex-direction:column}.ex .cxs .cx>p{margin:0 0 10px;font-size:15px}
 .ex dl.sd{background:var(--code);border-radius:10px;padding:12px 16px;margin:18px 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:15px}
 .ex dl.sd dt{font-weight:650;color:var(--navy)}.ex dl.sd dd{margin:0}
 .ex .why strong{color:var(--navy)}
