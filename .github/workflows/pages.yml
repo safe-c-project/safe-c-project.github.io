@@ -1,6 +1,7 @@
 # Builds the site (the playground) from safe-c-project/safe-c's safe-c-playground branch, with the
-# safe-c-std headers from main, and deploys it to GitHub Pages. Runs daily too, so header changes
-# upstream show up without a push here.
+# safe-c-std headers from main, and deploys it to GitHub Pages. An hourly check rebuilds only when
+# safe-c's docs, headers or playground branch changed since the deployed build (stamped in
+# /source-sha.txt), so docs merged on safe-c show up within the hour and quiet hours cost seconds.
 name: pages
 
 on:
@@ -8,7 +9,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17 6 * * *"
+    - cron: "17 * * * *"
 
 permissions:
   contents: read
@@ -20,7 +21,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.k.outputs.key }}
+      run: ${{ steps.k.outputs.run }}
+    steps:
+      - id: k
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last() { gh api "repos/safe-c-project/safe-c/commits?sha=$1&path=$2&per_page=1" -q '.[0].sha'; }
+          key="$(last main safe-c-docs) $(last main safe-c-std) $(gh api repos/safe-c-project/safe-c/commits/safe-c-playground -q .sha)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          live=$(curl -fsS https://safe-c-project.github.io/source-sha.txt || true)
+          if [ "${{ github.event_name }}" = schedule ] && [ "$live" = "$key" ]; then
+            echo run=false >> "$GITHUB_OUTPUT"
+          else
+            echo run=true >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +80,9 @@ jobs:
 
       - name: Check links
         run: bun check-links.ts _site
+
+      - name: Stamp the inputs
+        run: echo "${{ needs.check.outputs.key }}" > _site/source-sha.txt
 
       - uses: actions/upload-pages-artifact@v3
         with:
