@@ -1,15 +1,12 @@
 # Builds the site (the playground) from safe-c-project/safe-c's safe-c-playground branch, with the
-# safe-c-std headers from main, and deploys it to GitHub Pages. A daily check rebuilds only when
-# safe-c's docs, headers or playground branch changed since the deployed build (stamped in
-# /source-sha.txt), so docs merged on safe-c show up within a day and quiet days cost seconds.
+# safe-c-std headers from main, and deploys it to GitHub Pages. Runs on a push here or by hand
+# (gh workflow run pages.yml) after docs change on safe-c; no schedule.
 name: pages
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * *"
 
 permissions:
   contents: read
