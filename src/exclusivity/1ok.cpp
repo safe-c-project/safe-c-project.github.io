@@ -1,12 +1,14 @@
 #include <atomic>
 #include <string>
 
-std::atomic<int> hits;                      // ok: a write changes the number, never frees memory
-const std::string greeting = "hello";       // ok: a const global never changes
+// ok: a write changes the number, never frees memory
+std::atomic<int> hits;
+// ok: a const global never changes
+const std::string greeting = "hello";
 
 int visit() {
   hits.fetch_add(1);
-  return static_cast<int>(greeting.size());  // reading a const global frees nothing
+  return static_cast<int>(greeting.size());
 }
 
 int main() {

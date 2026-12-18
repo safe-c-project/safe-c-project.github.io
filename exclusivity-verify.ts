@@ -63,7 +63,7 @@ const LINK_FILE: Record<string, string> = { "Safe C++ playground": "cpp", "Safe 
 export function mdLinks(md: string): { key?: string; kind?: string; text: string; url: string; at: number }[] {
   const out: { key?: string; kind?: string; text: string; url: string; at: number }[] = [];
   let key: string | undefined, kind: string | undefined;
-  const re = /<!-- (example|cpp-example|cpp-ok|c-example): ([\w-]+) -->|^#.*$|\[Open in the ([^\]]+)\]\(([^)\s]*)\)/gm;
+  const re = /<!-- (example|cpp-example|cpp-ok|c-example): ([\w-]+) -->|^#{1,6} .*$|\[Open in the ([^\]]+)\]\(([^)\s]*)\)/gm;
   for (const m of md.matchAll(re)) {
     if (m[1]) { kind = m[1]; key = m[2]; }
     else if (m[3]) out.push({ key, kind, text: m[3], url: m[4]!, at: m.index! });

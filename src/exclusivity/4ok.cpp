@@ -9,7 +9,7 @@ std::string_view first_word(const std::string &s) {
 
 int main() {
   std::string s = std::string("hello world");
-  std::string_view w = first_word(s);   // ok: w borrows from s
-  std::printf("%zu\n", w.size());       // ok: used while s is alive
+  std::string_view w = first_word(s);  // borrows s
+  std::printf("%zu\n", w.size());      // s still alive
   return 0;
 }
