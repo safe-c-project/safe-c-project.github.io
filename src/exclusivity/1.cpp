@@ -1,10 +1,16 @@
 #include <atomic>
+#include <string>
+#include <vector>
 
-int counter;            // error: a mutable global is not allowed
-std::atomic<int> hits;  // fine
+std::vector<std::string> names;  // error: any function could reallocate it
+std::atomic<int> hits;           // ok: a write changes a number, never frees
+
+void add(const std::string &n) {
+  names.push_back(n);
+  hits.fetch_add(1);
+}
 
 int main() {
-  counter++;
-  hits++;
-  return 0;
+  add(std::string("a"));
+  return hits.load();
 }

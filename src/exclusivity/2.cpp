@@ -1,12 +1,9 @@
-#include <vector>
+#include <string>
 
-void f(int &x, std::vector<int> &vec) {
-  vec.push_back(x);  // may move the buffer x points into
-  x = 1;
-}
+void copy_into(std::string &out, const std::string &in) { for (char c : in) out.push_back(c); }
 
 int main() {
-  std::vector<int> vec = {1};
-  f(vec[0], vec);  // error: vec[0] overlaps vec
-  return vec[0];
+  std::string s = std::string("abc");
+  copy_into(s, s);
+  return 0;
 }

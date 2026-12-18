@@ -6,7 +6,7 @@
    "mark": [
     7,
     5,
-    7
+    5
    ],
    "notes": [
     [
@@ -16,47 +16,69 @@
    ]
   },
   "cpp": {
-   "error": "error: a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
+   "error": "error: 'names' is a mutable global or static; any function could change it while a caller holds a borrow into it [SCX0024]",
    "mark": [
-    3,
     5,
-    7
+    26,
+    5
    ],
-   "notes": []
+   "notes": [
+    [
+     5,
+     "note: pass it as a parameter"
+    ],
+    [
+     5,
+     "note: or make it const"
+    ],
+    [
+     5,
+     "note: or, for a number, bool or enum shared across threads, use std::atomic<T>"
+    ]
+   ]
   }
  },
  "2": {
   "cppOk": [],
   "rust": {
-   "error": "error[E0499]: cannot borrow `vec` as mutable more than once at a time",
+   "error": "error[E0502]: cannot borrow `s` as immutable because it is also borrowed as mutable",
    "mark": [
-    8,
-    20,
-    8
+    5,
+    23,
+    2
    ],
    "notes": [
     [
-     8,
-     "first mutable borrow occurs here"
+     5,
+     "immutable borrow occurs here"
     ],
     [
-     8,
-     "second mutable borrow occurs here"
+     5,
+     "mutable borrow occurs here"
     ],
     [
-     8,
-     "first borrow later used by call"
+     5,
+     "mutable borrow later used by call"
     ]
    ]
   },
   "cpp": {
-   "error": "error: an argument that overlaps a mutable reference argument is not allowed in Safe C++; pass the object once, or copy what the call needs first",
+   "error": "error: 's' overlaps another argument the call can write through; the write could change or free what 's' refers to [SCX0001]",
    "mark": [
-    10,
-    13,
-    3
+    7,
+    16,
+    1
    ],
-   "notes": []
+   "notes": [
+    [
+     7,
+     "note: pass the object once"
+    ],
+    [
+     7,
+     "note: or copy what the call needs into a local first"
+    ]
+   ]
   }
  },
  "3": {
@@ -156,52 +178,50 @@
  "4ok": {
   "cppOk": []
  },
- "1a": {
-  "cppOk": [],
-  "cpp": {
-   "error": "error: a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
-   "mark": [
-    4,
-    26,
-    5
-   ],
-   "notes": []
-  }
- },
  "1b": {
   "cppOk": [],
   "cpp": {
-   "error": "error: a field holding a raw pointer, reference or view is not allowed in Safe C++; store an owning type (std::string, std::vector, std::unique_ptr, std::shared_ptr) or an index, or to keep the borrow, mark the class [[gsl::Pointer]] ([[clang::lifetime_params]] for several borrows) and give it a constructor taking what it borrows",
+   "error": "error: field 'last' borrows memory the struct doesn't own; Safe C++ needs to know how long it lives [SCX0014]",
    "mark": [
     3,
     35,
     14
    ],
-   "notes": []
-  }
- },
- "2a": {
-  "cppOk": [],
-  "cpp": {
-   "error": "error: an argument that overlaps a mutable reference argument is not allowed in Safe C++; pass the object once, or copy what the call needs first",
-   "mark": [
-    7,
-    16,
-    1
-   ],
-   "notes": []
+   "notes": [
+    [
+     3,
+     "note: keep the borrow as a reference: declare 'last' as [[clang::lifetime(src)]] const std::string &, mark 'Cache' [[clang::lifetime_params(src)]], and give it a constructor that takes what it borrows"
+    ],
+    [
+     3,
+     "note: or store an owning type: std::string, std::vector, std::unique_ptr"
+    ],
+    [
+     3,
+     "note: or store an index into the container it points into"
+    ]
+   ]
   }
  },
  "2b": {
   "cppOk": [],
   "cpp": {
-   "error": "error: a view that overlaps one already in the container is not allowed in Safe C++; a function given the container may write through one view while it reads another; keep views that overlap in separate containers, or store indices",
+   "error": "error: this view overlaps one already in the container; a function given the container could write through one while it reads the other [SCX0011]",
    "mark": [
     18,
     19,
     34
    ],
-   "notes": []
+   "notes": [
+    [
+     18,
+     "note: keep views that overlap in separate containers"
+    ],
+    [
+     18,
+     "note: or store indices"
+    ]
+   ]
   }
  },
  "2c": {
@@ -225,13 +245,18 @@
    ]
   },
   "cpp": {
-   "error": "error: a function taking writable references handed to a library function is not allowed in Safe C++; the library may pass the same object twice; take views as views of const (std::span<const T>) and other parameters by value or const reference",
+   "error": "error: std::equal may call 'cmp' with the same element as both arguments, and 'cmp' takes writable views; two writable views of one element are not allowed [SCX0031]",
    "mark": [
     16,
     65,
     3
    ],
-   "notes": []
+   "notes": [
+    [
+     6,
+     "note: make cmp's parameters read-only: bool cmp(std::span<const int> a, std::span<const int> b)"
+    ]
+   ]
   }
  },
  "3a": {
@@ -251,44 +276,6 @@
     [
      4,
      "note: the range-for loop's iterator is used here; loop over indexes instead, or collect the changes and make them after the loop"
-    ]
-   ]
-  }
- },
- "3b": {
-  "cppOk": [],
-  "cpp": {
-   "error": "error: 'first' points into 's', which a later call may move or free before 'first' is used",
-   "mark": [
-    7,
-    28,
-    1
-   ],
-   "notes": [
-    [
-     8,
-     "note: this call may move or free what 's' holds"
-    ],
-    [
-     9,
-     "note: 'first' is used here; keep an index instead of a reference, iterator or view, or take it again after the call"
-    ]
-   ]
-  }
- },
- "4a": {
-  "cppOk": [],
-  "cpp": {
-   "error": "error: stack memory associated with local variable 'g' is returned",
-   "mark": [
-    4,
-    73,
-    1
-   ],
-   "notes": [
-    [
-     4,
-     "note: returned here"
     ]
    ]
   }

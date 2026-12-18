@@ -1,9 +1,7 @@
-fn f(x: &mut i32, vec: &mut Vec<i32>) {
-    vec.push(*x);
-    *x = 1;
-}
+fn copy_into(out: &mut String, inp: &str) { for c in inp.chars() { out.push(c); } }
 
 fn main() {
-    let mut vec = vec![1];
-    f(&mut vec[0], &mut vec); // error: vec[0] overlaps vec
+    let mut s = String::from("abc");
+    copy_into(&mut s, &s);
+    println!("{}", s);
 }

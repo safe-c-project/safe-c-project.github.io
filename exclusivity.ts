@@ -77,14 +77,14 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
   };
 
   // A marked pair: the md's short excerpts is replaced by the full programs src/exclusivity/<k>.{rs,cpp}.
-  const examplePair = (k: string, n: number) => {
+  const examplePair = (k: string, label: string, why: string, n: number) => {
     const r = entry(k, n);
     if (!r.rust || !r.cpp) throw new Error(`exclusivity.md rule ${n}: example ${k} needs both a Rust and a C++ result`);
     // Rule 4's accepted lines get their own pair (4b), next to the Rust that refuses them.
     const okHere = k !== "4" && OK_NOTE[k] ? r.cppOk : [];
-    return pair(
+    return `<p>${inline(md, why)}</p>` + pair(
       { lang: "rust", file: `${k}.rs`, code: read(`${k}.rs`), diag: r.rust },
-      { lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, ok: okHere, okNote: okHere.length ? OK_NOTE[k] : undefined });
+      { lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, caption: inline(md, label), ok: okHere, okNote: okHere.length ? OK_NOTE[k] : undefined });
   };
   // A marker with no table: pick with no lifetime. Rust refuses it without <'a>, Safe C++ takes it as written.
   const noTable: Record<string, (n: number) => string> = {
@@ -105,7 +105,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
   };
 
   // Every code example in a rule section is chosen by a marker comment, never by position:
-  //   <!-- example: K --> before a cpp block, its link and a "Rust equivalent" <details> (or alone, for a
+  //   <!-- example: K --> before "**Label.** sentence", a cpp block, a text block, its link and a "Rust equivalent" <details> (or alone, for a
   //     noTable key): a Safe C++ pane with the Rust one folded under it
   //   <!-- cpp-example: K --> before "**Label.** sentence", a cpp block, a text block and a link: one Safe C++ pane
   //   <!-- cpp-ok: K --> before "**Accepted: label.** sentence", a cpp block and a link: one accepted pane
@@ -113,7 +113,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
   const LINK = (name: string) => `\\[Open in the ${name}\\]\\([^)\\s]*\\)\\n`;
   const CODE = (lang: string) => `\`\`\`${lang}\\n[\\s\\S]*?\\n\`\`\`\\n`;
   const TOKEN = new RegExp([
-    `<!-- example: ([\\w-]+) -->\\n${CODE("cpp")}\\n${LINK("Safe C\\+\\+ playground")}\\n<details><summary>Rust equivalent</summary>\\n\\n${CODE("rust")}\\n${LINK("Rust Playground")}\\n</details>\\n`,
+    `<!-- example: ([\\w-]+) -->\\n\\*\\*(.+?)\\.\\*\\* ([^\\n]+)\\n\\n${CODE("cpp")}\\n${CODE("text")}\\n${LINK("Safe C\\+\\+ playground")}\\n<details><summary>Rust equivalent</summary>\\n\\n${CODE("rust")}\\n${LINK("Rust Playground")}\\n</details>\\n`,
     /<!-- example: ([\w-]+) -->\n(?!```)/.source,
     `<!-- cpp-example: ([\\w-]+) -->\\n\\*\\*(.+?)\\.\\*\\* ([^\\n]+)\\n\\n${CODE("cpp")}\\n${CODE("text")}\\n${LINK("Safe C\\+\\+ playground")}`,
     `<!-- cpp-ok: ([\\w-]+) -->\\n\\*\\*Accepted: (.+?)\\.\\*\\* ([^\\n]+)\\n\\n${CODE("cpp")}\\n${LINK("Safe C\\+\\+ playground")}`,
@@ -135,12 +135,12 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
     for (const m of body.matchAll(TOKEN)) {
       out.push({ md: body.slice(at, m.index) });
       at = m.index! + m[0].length;
-      if (m[1]) out.push({ html: examplePair(m[1], n) });
-      else if (m[2]) {
-        if (!noTable[m[2]]) throw new Error(`exclusivity.md rule ${n}: example ${m[2]} has no <table> after its marker`);
-        out.push({ html: noTable[m[2]]!(n) });
-      } else if (m[3]) out.push({ cx: cppExample(m[3], m[4]!, m[5]!, n) });
-      else out.push({ cx: cppExample(m[6]!, m[7]!, m[8]!, n, true) });
+      if (m[1]) out.push({ html: examplePair(m[1], m[2]!, m[3]!, n) });
+      else if (m[4]) {
+        if (!noTable[m[4]]) throw new Error(`exclusivity.md rule ${n}: example ${m[4]} has no <table> after its marker`);
+        out.push({ html: noTable[m[4]]!(n) });
+      } else if (m[5]) out.push({ cx: cppExample(m[5], m[6]!, m[7]!, n) });
+      else out.push({ cx: cppExample(m[8]!, m[9]!, m[10]!, n, true) });
     }
     out.push({ md: body.slice(at) });
     // Whatever is left is prose: a marker, C++ block, Rust pair or link left in it is an example the
