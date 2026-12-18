@@ -1,7 +1,7 @@
 # Builds the site (the playground) from safe-c-project/safe-c's safe-c-playground branch, with the
-# safe-c-std headers from main, and deploys it to GitHub Pages. An hourly check rebuilds only when
+# safe-c-std headers from main, and deploys it to GitHub Pages. A daily check rebuilds only when
 # safe-c's docs, headers or playground branch changed since the deployed build (stamped in
-# /source-sha.txt), so docs merged on safe-c show up within the hour and quiet hours cost seconds.
+# /source-sha.txt), so docs merged on safe-c show up within a day and quiet days cost seconds.
 name: pages
 
 on:
@@ -9,7 +9,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
