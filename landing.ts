@@ -62,13 +62,13 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .pipe text.mono{font-family:ui-monospace,Menlo,monospace}
 .pipe .ln{fill:none;stroke:#5b6b82;stroke-width:2}
 .pipe.h .ln{marker-end:url(#ah)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
 .stats div{background:#0d141e;border-radius:14px;padding:14px 10px;text-align:center}
 .stats b{display:block;font-size:28px;color:var(--lock);letter-spacing:-.01em}
 .stats span{font-size:13px;color:var(--dim)}
 section.quotes{margin-top:90px}
 section.quotes h2,section.end h2{font-size:38px;letter-spacing:-.02em;margin:0 0 26px}
-.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .q{background:var(--card);border-radius:24px;padding:26px;box-shadow:0 0 0 1px var(--line) inset;display:flex;flex-direction:column;gap:16px}
 .q p{margin:0;font-size:17px;line-height:1.5}
 .q .who{margin-top:auto;color:var(--dim);font-size:14.5px}
@@ -404,13 +404,14 @@ ${card("Works on C code too", "To analyze C code, the Safe C project uses recent
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C or C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
   rewrites(), "/docs/safe-cxx-rules/", "See the rules", 3)}
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
-  `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div></div>`,
+  `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div><div><b>19/19</b><span>C++ Profiles use-after-free cases refused (P4415R0)</span></div><div><b>173</b><span>Safe C++ proposal (P3390) examples, no memory error accepted</span></div></div>`,
   "/docs/evidence/", "See the evidence", 3)}
 </div>
 
 <section class="quotes"><h2>User feedback</h2><div class="qs">
 <div class="q"><p>"safecc uncovered 3 bugs after few hours annotating my code."</p><div class="who"><a href="${REPO}/issues/69#issuecomment-7457656270">Zabrane</a>, on their C code</div></div>
 <div class="q"><p>"I think this is very very promising and I found some problems in our code!"</p><div class="who"><a href="${REPO}/issues/79#issuecomment-7514944132">Martin Webrant</a>, running safec++ on his team's codebase</div></div>
+<div class="q"><p>"It looks like Safe C++ can be used now."</p><div class="who"><a href="https://cristianadam.eu/20261217/porting-markus-to-safe-cpp/">Cristian Adam</a>, after porting his 9,000-line Markdown library</div></div>
 <div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
 </div></section>
 
