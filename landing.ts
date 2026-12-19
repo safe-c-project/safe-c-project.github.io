@@ -3,7 +3,7 @@
 // The numbers in the proof card come from the Evidence section of safe-c-docs/guide.md: update both together.
 
 import { deflateRawSync } from "node:zlib";
-import { C_EXAMPLES, CXX_EXAMPLES, type Example } from "./examples";
+import { C_EXAMPLES, CXX_EXAMPLES, SHORT_EXAMPLES, type Example } from "./examples";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
 const GH_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>`;
@@ -97,44 +97,48 @@ section.aboutme{margin:90px 0 0;max-width:760px}
 section.aboutme h2{font-size:30px;letter-spacing:-.02em;margin:0 0 16px}
 section.aboutme p{font-size:17px;line-height:1.7;color:#c9d6e4;margin:0}
 section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px}
-.langs{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-size:17px;color:#5b6b82}
-.langs button{background:none;border:0;padding:4px 2px;font:inherit;font-weight:600;color:var(--dim);cursor:pointer;text-underline-offset:6px}
-.langs button:hover{color:#fff}
-.langs button[aria-pressed=true]{color:var(--text);text-decoration:underline}
-.carhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.carhead .ctl{display:flex;align-items:center;gap:4px}.carhead .ctl button{background:none;border:0;color:var(--dim);cursor:pointer;font:inherit}
+.carhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 6px}
+.seg{display:inline-flex;background:#0d141e;border-radius:999px;padding:4px;gap:4px}
+.seg button{min-width:84px;height:44px;padding:0 20px;border:0;border-radius:999px;background:none;color:var(--dim);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.seg button:hover{color:#fff}
+.seg button[aria-pressed=true]{background:#e9eef4;color:#0b0f15}
+.ctl{display:flex;align-items:center;gap:10px}
+.ctl .count{min-width:4.5em;text-align:right;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.ctl button{width:48px;height:48px;border-radius:50%;border:0;background:#252e3b;color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0}
+.ctl button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){.ctl button:hover{background:#2f3a4a}}
+.ctl .toggle::before{content:"";width:14px;height:16px;border-left:4px solid currentColor;border-right:4px solid currentColor;box-sizing:border-box}
+.ctl .toggle[aria-pressed=true]::before{width:0;height:0;margin-left:4px;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent currentColor}
+.seg button:focus-visible,.ctl button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (max-width:520px){.carhead{justify-content:center}.seg{width:100%}.seg button{flex:1}}
 .car{position:relative;overflow:hidden}
 .car:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .car .track{display:flex;align-items:flex-start;transition:transform .45s ease}
-.car .track[hidden],.car .dots[hidden]{display:none}
+.car .track[hidden]{display:none}
 .car .slide{flex:0 0 100%;min-width:0;padding-top:4px}
 .car h3{margin:0 0 10px;font-size:17px}
 .car .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-@media (max-width:860px){.car .pair{grid-template-columns:minmax(0,1fr)}.car pre{white-space:pre;overflow-x:auto}.car pre span{padding-left:0;text-indent:0}}
+.car .pair.three{grid-template-columns:repeat(3,minmax(0,1fr))}.car .pair.three pre{font-size:11.5px}
+/* Stacked on a phone, a three-column slide would set the height of every slide; its fixed version is left out there. */
+@media (max-width:860px){.car .pair.three>.ok{display:none}}
+@media (max-width:860px){.car .pair,.car .pair.three{grid-template-columns:minmax(0,1fr)}.car pre{white-space:pre;overflow-x:auto}.car pre span{padding-left:0;text-indent:0}}
 .car .lbl{font-size:13px;color:var(--dim);margin:0 0 6px}
 .car pre{margin:0;font-size:12.5px}
 .car pre span{display:block;padding-left:2ch;text-indent:-2ch}
-.car pre i{font-style:normal}.car .kw{color:#c4a7ff}.car .ty{color:#7cc4ff}.car .st{color:#a5d6a7}.car .nu{color:#f5b87a}.car .cm{color:#6b7a90}.car .pp{color:#c4a7ff}
+.card pre i{font-style:normal}.card pre .kw{color:#c4a7ff}.card pre .ty{color:#7cc4ff}.card pre .st{color:#a5d6a7}.card pre .nu{color:#f5b87a}.card pre .cm{color:#6b7a90}.card pre .pp{color:#c4a7ff}
 .car pre span.add{background:rgba(70,190,110,.14);border-radius:3px}
-.car u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
-.carhead .dots{display:flex}
-.carhead .dots button{width:18px;height:28px;padding:0;display:grid;place-items:center}
-.carhead .dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:#3a4a60}
-.carhead .dots button:hover::before{background:#7d8a9c}
-.carhead .dots button[aria-current=true]::before{background:#e8edf4}
-.carhead .pause{display:grid;place-items:center}
-.carhead .pause::before{content:"";width:10px;height:12px;border-left:3px solid currentColor;border-right:3px solid currentColor;box-sizing:border-box}
-.carhead .pause[aria-pressed=true]::before{width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
-@media (max-width:520px){.carhead{flex-wrap:wrap}.carhead .dots button{width:14px}}
+.card u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
 .car .msg{margin:8px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#ff9b9b}
+.car .msg.note{color:var(--dim)}
+.seg.sm{align-self:flex-start}.seg.sm button{height:36px;min-width:64px;font-size:15px}
+.mini[hidden]{display:none}
+.mini pre{margin:0}
+.mini pre>span{display:block;padding-left:2ch;text-indent:-2ch}
+.mini .err{margin:6px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace}
+.mini p.fix{margin:6px 2px 0;font-size:14.5px}
 .car .why{margin:10px 2px 0;font-size:15px}
 .car .play{margin-top:14px;padding:9px 18px;font-size:14.5px;color:#fff}
 .car .play:hover{color:#fff}
-.carhead .arrow{width:38px;height:38px;border-radius:50%;font-size:20px!important;line-height:1}
-@media (hover:hover){.carhead .arrow:hover{color:#fff;background:#252e3b}}
-.car .dots{display:flex;gap:2px}
-.car .dots button{width:20px;height:22px;padding:0;display:grid;place-items:center}
-.car .dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:#3a4a60}
-.car .dots button[aria-current=true]::before{background:#e8edf4}
 @media (prefers-reduced-motion:reduce){.car .track{transition:none}}
 @media (max-width:520px){.car pre{font-size:11px;padding:10px 12px}.car .msg{font-size:11.5px}.car .why{font-size:14.5px}}
 @media (max-width:900px){
@@ -215,8 +219,24 @@ export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
   }
   return html || " ";
 };
-const markedLines = (code: string, [line, col, len]: [number, number, number]) =>
-  code.split("\n").map((l, i) => `<span>${i + 1 === line ? lineHtml(l, col - 1, col - 1 + len) : lineHtml(l)}</span>`).join("");
+const markedLines = (code: string, [line, col, len]: [number, number, number], lang: Lang = "cpp") =>
+  code.split("\n").map((l, i) => `<span>${i + 1 === line ? lineHtml(l, col - 1, col - 1 + len, lang) : lineHtml(l, -1, -1, lang)}</span>`).join("");
+
+// The "Works on C++ and C" card: one short refused program per language, with its error and the fix. A toggle
+// shows one at a time, so the card stays short enough to sit beside the tall card next to it.
+const shortExamples = () => `<div class="seg sm" role="group" aria-label="Language">${SHORT_EXAMPLES.map((e, k) =>
+  `<button type="button" data-mini="${e.lang}" aria-pressed="${k === 0}">${e.label}</button>`).join("")}</div>
+${SHORT_EXAMPLES.map((e, k) => `<div class="mini" data-mini="${e.lang}"${k ? " hidden" : ""}><pre>${markedLines(e.code, e.mark)}</pre>
+<p class="err">error: ${esc(e.error)}</p><p class="fix">${md(e.fix)}</p></div>`).join("\n")}
+<script>
+(() => {
+  const btns = [...document.querySelectorAll('button[data-mini]')], minis = [...document.querySelectorAll('div.mini')];
+  btns.forEach((b) => b.onclick = () => {
+    btns.forEach((o) => o.setAttribute('aria-pressed', o === b));
+    minis.forEach((m) => m.hidden = m.dataset.mini !== b.dataset.mini);
+  });
+})();
+</script>`;
 const codeLines = (code: string, other: string, cls: string) => {
   const keep = new Set(other.split("\n"));
   return code.split("\n").map((l) => `<span${keep.has(l) ? "" : ` class="${cls}"`}>${lineHtml(l)}</span>`).join("");
@@ -224,32 +244,32 @@ const codeLines = (code: string, other: string, cls: string) => {
 
 function rewrites(): string {
   const sets = [["cpp", "C++", CXX_EXAMPLES], ["c", "C", C_EXAMPLES]] as const;
+  // With three columns (C++, Rust, fixed) the explanation goes under all three, so a narrow column doesn't make the slide tall.
   const track = (set: string, list: Example[], hidden: boolean) => `<div class="track" data-set="${set}" aria-live="off"${hidden ? " hidden" : ""}>
 ${list.map((e, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">
-<h3>${esc(e.title)}</h3><div class="pair">
-<div><div class="lbl">Refused</div><pre>${markedLines(e.before, e.mark)}</pre><p class="msg">error: ${esc(e.error)}</p></div>
-<div><div class="lbl">Accepted</div><pre>${codeLines(e.after, e.before, "add")}</pre>
-<p class="why">${md(e.why)}</p><a class="pill dark play" href="${playLink(e.lang, e.before)}">Try it in the playground</a></div></div></div>`).join("\n")}
+<h3>${esc(e.title)}</h3><div class="pair${e.rust ? " three" : ""}">
+<div><div class="lbl">Refused</div><pre>${markedLines(e.before, e.mark)}</pre><p class="msg">error: ${esc(e.error)}</p>${e.note ? `<p class="msg note">note: ${esc(e.note)}</p>` : ""}</div>
+${e.rust ? `<div><div class="lbl">Rust, refused the same way</div><pre>${markedLines(e.rust.code, e.rust.mark, "rust")}</pre><p class="msg">${esc(e.rust.error)}</p></div>` : ""}
+<div class="ok"><div class="lbl">Accepted</div><pre>${codeLines(e.after, e.before, "add")}</pre>
+${e.rust ? "</div></div>" : ""}<p class="why">${md(e.why)}</p><a class="pill dark play" href="${playLink(e.lang, e.before)}">Try it in the playground</a>${e.rust ? "" : "</div></div>"}</div>`).join("\n")}
 </div>`;
-  return `<div class="carhead"><div class="langs" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join(`<span aria-hidden="true">&middot;</span>`)}</div><div class="ctl"><button type="button" class="arrow prev" aria-label="Previous example">&#8592;</button><span class="dots"></span><button type="button" class="arrow pause" aria-label="Pause"></button><button type="button" class="arrow next" aria-label="Next example">&#8594;</button></div></div>
+  return `<div class="carhead"><div class="seg" role="group" aria-label="Language">${sets.map(([s, label], k) => `<button type="button" data-set="${s}" aria-pressed="${k === 0}">${label}</button>`).join("")}</div><div class="ctl"><span class="count" aria-hidden="true"></span><button type="button" class="prev" aria-label="Previous example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="toggle" aria-label="Pause"></button><button type="button" class="next" aria-label="Next example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
 <div class="car" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Example rewrites">
 ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
 </div>
 <script>
 (() => {
   const car = document.querySelector('.car'), head = document.querySelector('.carhead');
-  const langs = [...document.querySelectorAll('.langs button')];
+  const langs = [...head.querySelectorAll('.seg button')];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const dotBox = head.querySelector('.dots'), pause = head.querySelector('.pause');
-  let paused = false, dots = [];
+  const count = head.querySelector('.count'), pause = head.querySelector('.toggle');
+  let paused = false;
   let track, slides, i = 0, hover = false, timer = 0;
   function show(set) {
     for (const el of car.querySelectorAll('[data-set]')) el.hidden = el.dataset.set !== set;
     langs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === set));
     track = car.querySelector('.track[data-set="' + set + '"]');
     slides = [...track.children];
-    dotBox.replaceChildren(...slides.map((_, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + (k + 1) + ' of ' + slides.length); b.onclick = () => go(k, true); return b; }));
-    dots = [...dotBox.children];
     go(0);
   }
   function go(k, user) {
@@ -257,7 +277,7 @@ ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
     track.style.transform = 'translateX(' + -100 * i + '%)';
     // The box takes the height of the slide shown, so a short slide leaves no gap above the arrows.
     slides.forEach((s, j) => { s.inert = j !== i; s.setAttribute('aria-hidden', j !== i); });
-    dots.forEach((d, j) => d.setAttribute('aria-current', j === i));
+    count.textContent = (i + 1) + ' / ' + slides.length;
     if (user) { track.setAttribute('aria-live', 'polite'); restart(); }
   }
   function restart() {
@@ -399,8 +419,8 @@ ${card("Adopt it with no risk", "The analysis can run statically, without replac
 </svg>`, "/docs/install/", "Install", true, true)}
 ${card("Incremental adoption", "You can gradually adopt Safe C/C++. Adopt one file at a time, or opt code out with the <code>__unsafe</code> annotation.",
   `<pre>__unsafe {\n  <span class="dim">// legacy code, still yours to review</span>\n}</pre>`, "/docs/adopting/", "Adopting")}
-${card("Works on C code too", "To analyze C code, the Safe C project uses recent improvements in bounds checking and lifetime annotations, and adds new compiler-specific macros to express ownership. For example:",
-  `<pre>char *_Owned buf = malloc(n);</pre>`, "/docs/adoption/", "Adopting Safe C")}
+${card("Works on C++ and C", "The same checks run on both. In C, <code>_Owned</code> marks the one pointer that owns a block.",
+  shortExamples(), "/docs/adoption/", "Adopting Safe C")}
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C or C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
   rewrites(), "/docs/safe-cxx-rules/", "See the rules", 3)}
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",

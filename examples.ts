@@ -5,7 +5,59 @@
 export type Example = { title: string; lang: "c" | "cpp"; before: string; error: string;
   // Where the compiler points its first error in `before`: [line, column, length], 1-based. Set by the carousel scripts.
   mark: [number, number, number];
-  after: string; why: string };
+  after: string; why: string;
+  // The compiler's note under the error, shown when it names the fix (the check to write).
+  note?: string;
+  // The same program in Rust and rustc's error, shown beside the C++ one.
+  rust?: { code: string; error: string; mark: [number, number, number] } };
+
+// The two short examples on the "Works on C++ and C" card: `code` is refused with `error`, and `fixed`
+// compiles with no diagnostics.
+export type Short = { lang: "c" | "cpp"; label: string; code: string; error: string; mark: [number, number, number]; fixed: string; fix: string };
+export const SHORT_EXAMPLES: Short[] = [
+  {
+    lang: "cpp",
+    label: "C++",
+    code: `#include <span>
+#include <vector>
+std::span<int> zeros(int n) {
+  std::vector<int> v(n);
+  return v;
+}`,
+    error: "stack memory associated with local variable 'v' is returned",
+    mark: [5, 10, 1],
+    fixed: `#include <vector>
+std::vector<int> zeros(int n) {
+  std::vector<int> v(n);
+  return v;
+}`,
+    fix: "The span outlives the vector it views. Return the `std::vector<int>` instead.",
+  },
+  {
+    lang: "c",
+    label: "C",
+    code: `#include <stdlib.h>
+#include <string.h>
+void scratch(size_t n) {
+  char *_Owned buf = malloc(n);
+  if (!buf) return;
+  memset(buf, 0, n);
+  free(buf);
+  free(buf);
+}`,
+    error: "'buf' is freed after it was freed on line 7",
+    mark: [8, 3, 4],
+    fixed: `#include <stdlib.h>
+#include <string.h>
+void scratch(size_t n) {
+  char *_Owned buf = malloc(n);
+  if (!buf) return;
+  memset(buf, 0, n);
+  free(buf);
+}`,
+    fix: "`_Owned` marks `buf` as the one owner of the block. A leak, a second `free` or a use after `free` is a compile error.",
+  },
+];
 
 export const CXX_EXAMPLES: Example[] = [
   {
@@ -25,6 +77,44 @@ int sum(std::span<const int> a) {
   return s;
 }`,
     why: "`std::span` keeps the pointer and its length together, and its `operator[]` is bounds checked. Callers can pass a vector or a `std::array` as is.",
+  },
+  {
+    title: "Lifetimes, inferred",
+    lang: "cpp",
+    before: `#include <string>
+#include <string_view>
+std::string_view longest(std::string_view a,
+    std::string_view b) {
+  return a.size() >= b.size() ? a : b;
+}
+std::string_view pick(std::string_view a) {
+  std::string b = "hi";
+  return longest(a, b);
+}`,
+    error: "stack memory associated with local variable 'b' is returned",
+    mark: [9,21,1],
+    rust: {
+      code: `fn longest<'a>(a: &'a str, b: &'a str)
+    -> &'a str {
+    if a.len() >= b.len() { a } else { b }
+}
+fn pick(a: &str) -> &str {
+    let b = String::from("hi");
+    longest(a, &b)
+}`,
+      error: "error[E0515]: cannot return value referencing local variable `b`",
+      mark: [7,5,14],
+    },
+    after: `#include <string>
+#include <string_view>
+std::string_view longest(std::string_view a,
+    std::string_view b) {
+  return a.size() >= b.size() ? a : b;
+}
+std::string_view pick(std::string_view a) {
+  return longest(a, "hi");
+}`,
+    why: "Rust needs `<'a>` to say the result borrows from `a` or `b`. Safe C++ infers it from the body of `longest`. With no body to read, it assumes the result borrows from every reference and view argument, unless one is marked `[[clang::lifetimebound]]`.",
   },
   {
     title: "Walking a string with a pointer",
@@ -218,6 +308,26 @@ export const C_EXAMPLES: Example[] = [
   return s;
 }`,
     why: "`__counted_by(n)` ties the pointer to its length. Every `a[i]` is then in bounds or checked against `n`, and a caller has to pass a buffer with at least `n` elements.",
+  },
+  {
+    title: "Bounds proven at compile time",
+    lang: "c",
+    before: `#include <stddef.h>
+__bounds_proven int sum3(const int *__counted_by(n) a,
+                         size_t n, size_t i) {
+  return a[i] + a[i + 1] + a[i + 2];
+}`,
+    error: "Safe C cannot prove 'i < n' for 'a[i]' ('a' holds 'n' elements)",
+    note: "'i' is a parameter: check it first, for example: if (i >= n) return -1; or have the caller pass '&a[i]' instead of 'a' and 'i'",
+    mark: [4,10,1],
+    after: `#include <stddef.h>
+__bounds_proven int sum3(const int *__counted_by(n) a,
+                         size_t n, size_t i) {
+  if (n < 3 || i > n - 3)
+    return 0;
+  return a[i] + a[i + 1] + a[i + 2];
+}`,
+    why: "In a `__bounds_proven` function, an index that can't be proven is a compile error, not a run-time check. One check before the reads proves all three, so this function has no bounds checks left at run time.",
   },
   {
     title: "malloc never freed",
