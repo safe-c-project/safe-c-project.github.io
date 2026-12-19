@@ -120,11 +120,11 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
   ].join("|"), "g");
 
   let html = md(intro);
-  let rest = "";
   for (const part of parts) {
     const title = part.match(/^## (.*)$/m)![1]!;
     const num = title.match(/^(\d)\. /)?.[1];
-    if (!num) { rest += part; continue; }
+    // Sections that aren't rules render where they are in the markdown.
+    if (!num) { html += md(part); continue; }
     const n = +num, row = rows.get(n);
     if (!row) throw new Error(`exclusivity.md rule ${n}: no summary row`);
     const body = part.slice(part.indexOf("\n") + 1);
@@ -181,7 +181,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
   }
   const unused = Object.keys(res).filter((k) => !used.has(k));
   if (unused.length) throw new Error(`exclusivity.md: results.json examples with no marker: ${unused.join(", ")}`);
-  return `<div class="ex">${html}${md(rest)}</div>`;
+  return `<div class="ex">${html}</div>`;
 }
 
 export const EXCLUSIVITY_CSS = `
