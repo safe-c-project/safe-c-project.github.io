@@ -377,7 +377,7 @@ ${card("Adopt it with no risk", "The analysis can run statically, without replac
 <rect x="182" y="208" width="172" height="62" rx="12" fill="#2a1416" stroke="#7a2f36"/>
 <text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">no files generated</text>
 </svg>
-<p>It can also run as your compiler rather than a static analyzer. In that case, it adds run-time bounds checks where indexing can't be proven safe statically, which adds 0% to 9% run time overhead for most of <a href='/docs/performance/'>our ports</a>, depending on how much indexing your code does. In C, hot loops can have their bounds proven at compile time instead (<code>__bounds_proven</code>), so they run with no checks at all, or opt out with <code>__unsafe</code>.</p>
+<p>Or use it as your compiler. Indexing that can't be proven safe at compile time gets a run-time bounds check, 0% to 9% overhead in <a href='/docs/performance/'>our ports</a>. In C, mark a hot loop <code>__bounds_proven</code> and its bounds are proven at compile time, with no checks left. If they can't be proven, the compiler emits an error.</p>
 <svg class="pipe h" viewBox="0 0 720 100" role="img" aria-label="Used as your compiler, safec++ or safecc builds your code into object files and binaries with bounds checks.">
 <rect x="10" y="18" width="150" height="64" rx="12" fill="#1d2736" stroke="#33435a"/>
 <text x="85" y="45" class="h">your code</text><text x="85" y="66" class="m">src/*.cpp, src/*.c</text>
