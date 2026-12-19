@@ -29,7 +29,7 @@ const DROPPED = new Set(["Table of contents", "Docs"]);
 const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["exclusivity", "Temporal memory safety"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["exclusivity", "Memory safety: compile time and run time"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
   { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
