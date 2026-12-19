@@ -12,6 +12,6 @@ int main() {
   int x[] = {1, 2};
   std::vector<std::span<int>> vs;
   vs.push_back(x);
-  // error: cmp takes writable views; use std::span<const int>
+  // error: cmp takes mutable views; use std::span<const int>
   return std::equal(vs.begin(), vs.end(), vs.begin(), vs.end(), cmp);
 }

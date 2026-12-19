@@ -260,7 +260,7 @@ bool shorter(std::string &a, std::string &b) {
 void sort_words(std::vector<std::string> &w) {
   std::sort(w.begin(), w.end(), shorter);
 }`,
-    error: "std::sort may call 'shorter' with the same element as both arguments, and 'shorter' takes writable references; two writable views of one element are not allowed [SCX0031]",
+    error: "std::sort may call 'shorter' with the same element as both arguments, and 'shorter' takes mutable references; two mutable views of one element are not allowed [SCX0031]",
     mark: [8,33,7],
     after: `#include <algorithm>
 #include <string>
