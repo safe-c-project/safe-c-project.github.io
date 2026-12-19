@@ -63,7 +63,7 @@ main.panel{position:relative;z-index:1;margin-top:44px;background:var(--panel);b
 .pipe .ln{fill:none;stroke:#5b6b82;stroke-width:2}
 .pipe.h .ln{marker-end:url(#ah)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
-.stats div{background:#0d141e;border-radius:14px;padding:14px 10px;text-align:center}
+.stats a{display:block;background:#0d141e;border-radius:14px;padding:14px 10px;text-align:center;text-decoration:none}.stats a:hover{background:#132030}
 .stats b{display:block;font-size:28px;color:var(--lock);letter-spacing:-.01em}
 .stats span{font-size:13px;color:var(--dim)}
 section.quotes{margin-top:90px}
@@ -134,7 +134,7 @@ section.aboutme a{color:#fff;text-decoration:underline;text-underline-offset:3px
 .mini[hidden]{display:none}
 .mini pre{margin:0}
 .mini pre>span{display:block;padding-left:2ch;text-indent:-2ch}
-.mini .err{margin:6px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace}
+.mini .err{margin:6px 2px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace}.mini .err.note{color:var(--dim);margin-top:2px}
 .mini p.fix{margin:6px 2px 0;font-size:14.5px}
 .car .why{margin:10px 2px 0;font-size:15px}
 .car .play{margin-top:14px;padding:9px 18px;font-size:14.5px;color:#fff}
@@ -227,7 +227,7 @@ const markedLines = (code: string, [line, col, len]: [number, number, number], l
 const shortExamples = () => `<div class="seg sm" role="group" aria-label="Language">${SHORT_EXAMPLES.map((e, k) =>
   `<button type="button" data-mini="${e.lang}" aria-pressed="${k === 0}">${e.label}</button>`).join("")}</div>
 ${SHORT_EXAMPLES.map((e, k) => `<div class="mini" data-mini="${e.lang}"${k ? " hidden" : ""}><pre>${markedLines(e.code, e.mark)}</pre>
-<p class="err">error: ${esc(e.error)}</p><p class="fix">${md(e.fix)}</p></div>`).join("\n")}
+<p class="err">error: ${esc(e.error)}</p>${e.note ? `<p class="err note">note: ${esc(e.note)}</p>` : ""}<p class="fix">${md(e.fix)}</p></div>`).join("\n")}
 <script>
 (() => {
   const btns = [...document.querySelectorAll('button[data-mini]')], minis = [...document.querySelectorAll('div.mini')];
@@ -424,7 +424,7 @@ ${card("Works on C++ and C", "The same checks run on both. In C, <code>_Owned</c
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C or C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
   rewrites(), "/docs/safe-cxx-rules/", "See the rules", 3)}
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
-  `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div><div><b>18/18</b><span><a href="https://github.com/safe-c-project/safe-c/tree/main/clang/utils/safe-cxx/p4415">C++ Profiles (P4415R0) use-after-free bugs</a> refused, the 19th case is valid C++</span></div><div><b>173</b><span>Safe C++ proposal (P3390) examples, no memory error accepted</span></div></div>`,
+  `<div class="stats"><a href="https://github.com/safe-c-project/safe-c/tree/main/clang/utils/safe-c/cve"><b>21/21</b><span>real CVEs blocked</span></a><a href="https://github.com/safe-c-project/safe-c/blob/main/safe-c-notes/juliet.md"><b>8,330</b><span>NIST Juliet cases, none missed</span></a><a href="https://github.com/safe-c-project/safe-c/tree/main/safe-c-lean"><b>46/46</b><span>rules proved in Lean</span></a><a href="/docs/evidence/"><b>23</b><span>libraries ported</span></a><a href="https://github.com/safe-c-project/safe-c/tree/main/clang/utils/safe-cxx/p4415"><b>18/18</b><span>C++ Profiles (P4415R0) use-after-free bugs refused, the 19th case is valid C++</span></a><a href="https://github.com/safe-c-project/p3390-vs-fsafe-cxx"><b>173</b><span>Safe C++ proposal (P3390) examples, no memory error accepted</span></a></div>`,
   "/docs/evidence/", "See the evidence", 3)}
 </div>
 

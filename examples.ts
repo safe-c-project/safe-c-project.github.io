@@ -13,7 +13,7 @@ export type Example = { title: string; lang: "c" | "cpp"; before: string; error:
 
 // The two short examples on the "Works on C++ and C" card: `code` is refused with `error`, and `fixed`
 // compiles with no diagnostics.
-export type Short = { lang: "c" | "cpp"; label: string; code: string; error: string; mark: [number, number, number]; fixed: string; fix: string };
+export type Short = { lang: "c" | "cpp"; label: string; code: string; error: string; note?: string; mark: [number, number, number]; fixed: string; fix: string };
 export const SHORT_EXAMPLES: Short[] = [
   {
     lang: "cpp",
@@ -25,6 +25,7 @@ export const SHORT_EXAMPLES: Short[] = [
   return s;
 }`,
     error: "'p[i]' indexes a C array or raw pointer; nothing checks that the index is in bounds [SCX0036]",
+    note: "use std::array, std::vector or std::span, whose operator[] is checked",
     mark: [4, 10, 4],
     fixed: `#include <span>
 int sum(std::span<const int> xs) {

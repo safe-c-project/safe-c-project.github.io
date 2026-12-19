@@ -87,7 +87,7 @@ for (const e of [...CXX_EXAMPLES, ...C_EXAMPLES]) {
   }
 }
 for (const s of SHORT_EXAMPLES) {
-  refused(`card ${s.label}`, s.lang, s.code, s.error, s.mark);
+  refused(`card ${s.label}`, s.lang, s.code, s.error, s.mark, s.note);
   accepted(`card ${s.label}`, s.lang, s.fixed);
 }
 console.log(`${checked} checks, ${failures} failed`);
