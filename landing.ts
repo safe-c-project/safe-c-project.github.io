@@ -424,7 +424,7 @@ ${card("Works on C++ and C", "The same checks run on both. In C, <code>_Owned</c
 ${card("A subset, not a new language", "Most fixes are small rewrites into plain ISO C or C++. For example, across <a href='/docs/faq/#how-much-of-a-port-is-new-annotations'>our ports</a>, the two most common errors were taking the address of an object and creating a temporary of a class that holds a borrow. Both have straightforward, safe replacements.",
   rewrites(), "/docs/safe-cxx-rules/", "See the rules", 3)}
 ${card("Evidence and proof", "The core logic is proven sound in Lean. The implementation is tested against fuzzing, NIST's Juliet suite, real-world rewrites, historical CVEs and user issue reports.",
-  `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div><div><b>19/19</b><span>C++ Profiles use-after-free cases refused (P4415R0)</span></div><div><b>173</b><span>Safe C++ proposal (P3390) examples, no memory error accepted</span></div></div>`,
+  `<div class="stats"><div><b>21/21</b><span>real CVEs blocked</span></div><div><b>8,330</b><span>NIST Juliet cases, none missed</span></div><div><b>46/46</b><span>rules proved in Lean</span></div><div><b>23</b><span>libraries ported</span></div><div><b>18/18</b><span><a href="https://github.com/safe-c-project/safe-c/tree/main/clang/utils/safe-cxx/p4415">C++ Profiles (P4415R0) use-after-free bugs</a> refused, the 19th case is valid C++</span></div><div><b>173</b><span>Safe C++ proposal (P3390) examples, no memory error accepted</span></div></div>`,
   "/docs/evidence/", "See the evidence", 3)}
 </div>
 
