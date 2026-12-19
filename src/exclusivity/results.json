@@ -134,29 +134,29 @@
    7
   ],
   "rust": {
-   "error": "error[E0515]: cannot return value referencing local variable `tmp`",
+   "error": "error[E0515]: cannot return value referencing local variable `trimmed`",
    "mark": [
-    15,
+    18,
     5,
-    16
+    21
    ],
    "notes": [
     [
-     15,
+     18,
      "returns a value referencing data owned by the current function"
     ],
     [
-     15,
-     "`tmp` is borrowed here"
+     18,
+     "`trimmed` is borrowed here"
     ]
    ]
   },
   "cpp": {
-   "error": "error: stack memory associated with local variable 'tmp' is returned",
+   "error": "error: stack memory associated with local variable 'trimmed' is returned",
    "mark": [
     16,
-    15,
-    3
+    17,
+    7
    ],
    "notes": [
     [

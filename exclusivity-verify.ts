@@ -38,7 +38,7 @@ const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; 
   "2c": { rust: ["E0594", 7], cpp: ["std::equal may call 'cmp' with the same element as both arguments", 16] },
   "3": { rust: ["E0499", 4], cpp: ["'r' points into 'v'", 5], cppOk: [6], cleanWithout: [7] },
   "3a": { cpp: ["the range-for loop's iterator points into 'v', which a later call may move or free", 4] },
-  "4": { rust: ["E0515", 15], cpp: ["stack memory associated with local variable 'tmp' is returned", 16], cppOk: [4, 5, 6, 7] },
+  "4": { rust: ["E0515", 18], cpp: ["stack memory associated with local variable 'trimmed' is returned", 16], cppOk: [4, 5, 6, 7] },
   "4b": { rust: ["E0106", 3] },
   "4b-cpp": { cpp: ["temporary object does not live long enough", 8] },
   "4c": { cpp: ["stack memory associated with local variable 'key' is returned", 23], cppOk: [15, 16, 17, 18, 19] },

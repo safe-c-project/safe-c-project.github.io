@@ -19,7 +19,7 @@ const LEAD: Record<number, string> = {
 // What the green lines in a Safe C++ pane show: code Rust refuses that Safe C++ accepts.
 const OK_NOTE: Record<string, string> = {
   "3": "accepted: writing another element can't move the buffer, so <code>r</code> stays valid.",
-  "4": "accepted: no lifetime to write, the body shows the result borrows only from <code>a</code>.",
+  "4": "accepted: no lifetime to write, the body shows the result borrows only from <code>s</code>.",
   "4c": "accepted: <code>v</code> borrows from the caller's <code>name</code>.",
   "4d": "accepted: <code>kept</code> outlives <code>names</code>.",
 };
@@ -86,11 +86,11 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
       { lang: "rust", file: `${k}.rs`, code: read(`${k}.rs`), diag: r.rust },
       { lang: "cpp", file: `${k}.cpp`, code: read(`${k}.cpp`), diag: r.cpp, caption: inline(md, label), ok: okHere, okNote: okHere.length ? OK_NOTE[k] : undefined });
   };
-  // A marker with no table: pick with no lifetime. Rust refuses it without <'a>, Safe C++ takes it as written.
+  // A marker with no table: before with no lifetime. Rust refuses it without <'a>, Safe C++ takes it as written.
   const noTable: Record<string, (n: number) => string> = {
     "4b": (n) => {
       const ok = entry("4", n).cppOk, lines = read("4.cpp").split("\n").slice(ok[0]! - 1, ok.at(-1));
-      return `<p class="sub">The same <code>pick</code> with no lifetime written:</p>` + pair(
+      return `<p class="sub">The same <code>before</code> with no lifetime written:</p>` + pair(
         { lang: "rust", file: "4b.rs", code: read("4b.rs"), diag: entry("4b", n).rust },
         { lang: "cpp", file: "4.cpp", code: lines.join("\n"), ok, okNote: OK_NOTE["4"], first: ok[0], caption: `lines ${ok[0]}-${ok.at(-1)} of the program above` });
     },

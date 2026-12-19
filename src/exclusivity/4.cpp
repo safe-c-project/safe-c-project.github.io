@@ -1,22 +1,22 @@
 #include <string>
 #include <string_view>
 
-// No annotation: the body returns a, so the result borrows only from a.
-std::string_view pick(const std::string &a, const std::string &b) {
-  return a;
+// No annotation: the result is a piece of s; sep is only searched for.
+std::string_view before(const std::string &s, const std::string &sep) {
+  return std::string_view(s).substr(0, s.find(sep));
 }
 
-std::string_view ok(const std::string &kept) {
-  std::string tmp = "tmp";
-  return pick(kept, tmp);  // fine: the result borrows only from kept
+std::string_view key(const std::string &line) {
+  std::string sep = "=";
+  return before(line, sep);  // fine: the result borrows only from line
 }
 
-std::string_view dangles(const std::string &kept) {
-  std::string tmp = "tmp";
-  return pick(tmp, kept);  // error: the result borrows from tmp
+std::string_view dangles(const std::string &line) {
+  std::string trimmed = line.substr(1);
+  return before(trimmed, "=");  // error: the result borrows from trimmed
 }
 
 int main() {
-  std::string a = "a", b = "b";
-  return ok(a).size() + dangles(b).size();
+  std::string a = "k=v", b = " k=v";
+  return key(a).size() + dangles(b).size();
 }
