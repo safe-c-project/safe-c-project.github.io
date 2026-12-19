@@ -268,7 +268,7 @@
    "error": "error[E0499]: cannot borrow `s` as mutable more than once at a time",
    "mark": [
     5,
-    36,
+    33,
     6
    ],
    "notes": [
@@ -290,7 +290,7 @@
    "error": "error: 's' overlaps another argument the call can write through; the write could change or free what 's' refers to [SCX0001]",
    "mark": [
     9,
-    35,
+    31,
     1
    ],
    "notes": [
