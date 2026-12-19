@@ -172,6 +172,9 @@
  "2ok": {
   "cppOk": []
  },
+ "2dok": {
+  "cppOk": []
+ },
  "3ok": {
   "cppOk": []
  },
@@ -255,6 +258,49 @@
     [
      6,
      "note: make cmp's parameters read-only: bool cmp(std::span<const int> a, std::span<const int> b)"
+    ]
+   ]
+  }
+ },
+ "2d": {
+  "cppOk": [],
+  "rust": {
+   "error": "error[E0499]: cannot borrow `s` as mutable more than once at a time",
+   "mark": [
+    5,
+    36,
+    6
+   ],
+   "notes": [
+    [
+     5,
+     "first mutable borrow occurs here"
+    ],
+    [
+     5,
+     "second mutable borrow occurs here"
+    ],
+    [
+     5,
+     "first borrow later used by call"
+    ]
+   ]
+  },
+  "cpp": {
+   "error": "error: 's' overlaps another argument the call can write through; the write could change or free what 's' refers to [SCX0001]",
+   "mark": [
+    9,
+    35,
+    1
+   ],
+   "notes": [
+    [
+     9,
+     "note: pass the object once"
+    ],
+    [
+     9,
+     "note: or copy what the call needs into a local first"
     ]
    ]
   }

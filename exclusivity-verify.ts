@@ -29,6 +29,7 @@ export const RESULTS = join(DIR, "results.json");
 const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; cppOk?: number[]; cleanWithout?: number[]; clean?: true }> = {
   "1ok": { clean: true },
   "2ok": { clean: true },
+  "2dok": { clean: true },
   "3ok": { clean: true },
   "4ok": { clean: true },
   "1": { rust: ["E0133", 7], cpp: ["'names' is a mutable global or static", 5] },
@@ -36,6 +37,7 @@ const EXPECT: Record<string, { rust?: [string, number]; cpp?: [string, number]; 
   "2": { rust: ["E0502", 5], cpp: ["'s' overlaps another argument the call can write through", 7] },
   "2b": { cpp: ["this view overlaps one already in the container", 18] },
   "2c": { rust: ["E0594", 7], cpp: ["std::equal may call 'cmp' with the same element as both arguments", 16] },
+  "2d": { rust: ["E0499", 5], cpp: ["'s' overlaps another argument the call can write through", 9] },
   "3": { rust: ["E0499", 4], cpp: ["'r' points into 'v'", 5], cppOk: [6], cleanWithout: [7] },
   "3a": { cpp: ["the range-for loop's iterator points into 'v', which a later call may move or free", 4] },
   "4": { rust: ["E0515", 18], cpp: ["stack memory associated with local variable 'trimmed' is returned", 16], cppOk: [4, 5, 6, 7] },
