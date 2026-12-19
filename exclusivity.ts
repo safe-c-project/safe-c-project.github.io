@@ -62,7 +62,8 @@ const pair = (rust: Pane, cpp: Pane) =>
 export function exclusivityHtml(text: string, md: (s: string) => string): string {
   const res: Results = JSON.parse(readFileSync(join(DIR, "results.json"), "utf8"));
   const read = (f: string) => readFileSync(join(DIR, f), "utf8");
-  const parts = text.split(/^(?=## )/m);
+  // A part starts at each ## or ### heading; rules are ### headings under a ## section, and #### stays inside its rule.
+  const parts = text.split(/^(?=###? )/m);
   const intro = parts.shift()!;
   // Summary table rows by rule number: [rule, same, Safe C++ accepts more, Rust accepts more].
   const rows = new Map<number, string[]>();
@@ -121,7 +122,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
 
   let html = md(intro);
   for (const part of parts) {
-    const title = part.match(/^## (.*)$/m)![1]!;
+    const [, hashes, title] = part.match(/^(###?) (.*)$/m)! as unknown as [string, string, string];
     const num = title.match(/^(\d)\. /)?.[1];
     // Sections that aren't rules render where they are in the markdown.
     if (!num) { html += md(part); continue; }
@@ -151,7 +152,7 @@ export function exclusivityHtml(text: string, md: (s: string) => string): string
       if (bad) throw new Error(`exclusivity.md rule ${n}: an example the renderer can't match, at "${bad[0]}"`);
     }
 
-    let sec = md(`## ${title}`);
+    let sec = md(`${hashes} ${title}`);
     const firstMd = out[0] as { md: string };
     if (!firstMd.md.trim()) sec += `<p>${inline(md, LEAD[n] ?? "")}</p>`;
     let mdBuf = "", grid: string[] = [];
