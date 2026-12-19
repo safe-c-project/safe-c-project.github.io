@@ -178,7 +178,7 @@ export const playLink = (lang: string, code: string) =>
   `/playground/#lang=${lang}&code=d.${deflateRawSync(Buffer.from(code)).toString("base64url")}`;
 
 // A line that is not in the other pane is marked as removed (before) or added (after).
-// Syntax colors for the example code, done here so the page ships no highlighter.
+// Syntax colors for the example code, done here so the page doesn't load a highlighter.
 const KEYWORDS = new Set("auto break case const constexpr continue default delete do else enum for if inline namespace new nullptr return sizeof static struct switch template this typedef typename union using void while true false NULL".split(" "));
 const TYPES = new Set("bool char double float int long short signed unsigned size_t".split(" "));
 const RUST_KEYWORDS = new Set("as break const continue crate else enum false fn for if impl in let loop match mod move mut pub ref return self Self static struct trait true type unsafe use where while".split(" "));
@@ -275,7 +275,7 @@ ${sets.map(([s, , list], k) => track(s, list, k > 0)).join("\n")}
   function go(k, user) {
     i = (k + slides.length) % slides.length;
     track.style.transform = 'translateX(' + -100 * i + '%)';
-    // The box takes the height of the slide shown, so a short slide leaves no gap above the arrows.
+    // The box takes the height of the slide shown, so a short slide doesn't leave a gap above the arrows.
     slides.forEach((s, j) => { s.inert = j !== i; s.setAttribute('aria-hidden', j !== i); });
     count.textContent = (i + 1) + ' / ' + slides.length;
     if (user) { track.setAttribute('aria-live', 'polite'); restart(); }

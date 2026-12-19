@@ -172,7 +172,7 @@ void drop_negatives(std::vector<int> &v) {
 void drop_negatives(std::vector<int> &v) {
   std::erase_if(v, [](int x) { return x < 0; });
 }`,
-    why: "`erase` frees the element `it` points to, so the next `++it` is a use after free. `std::erase_if` removes every match in one call and leaves no iterator behind.",
+    why: "`erase` frees the element `it` points to, so the next `++it` is a use after free. `std::erase_if` removes every match in one call and doesn't leave an iterator behind.",
   },
   {
     title: "new and delete",
