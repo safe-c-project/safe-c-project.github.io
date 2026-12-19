@@ -68,7 +68,7 @@ export const CXX_EXAMPLES: Example[] = [
   for (int i = 0; i < n; i++) s += a[i];
   return s;
 }`,
-    error: "indexing a C array or raw pointer is not allowed in Safe C++; use std::array, std::vector or std::span, whose operator[] is checked",
+    error: "'a[i]' indexes a C array or raw pointer; nothing checks that the index is in bounds [SCX0036]",
     mark: [3,36,1],
     after: `#include <span>
 int sum(std::span<const int> a) {
@@ -125,7 +125,7 @@ std::string_view pick(std::string_view a) {
     if (*p == ' ') n++;
   return n;
 }`,
-    error: "pointer arithmetic is not allowed in Safe C++; use std::span, a container or an index",
+    error: "pointer arithmetic is not allowed; the result can point outside the object, and nothing checks it [SCX0055]",
     mark: [3,31,3],
     after: `#include <string_view>
 int count_spaces(std::string_view s) {
@@ -146,7 +146,7 @@ int first_then_add(std::vector<int> &v) {
   return first;
 }`,
     error: "'first' points into 'v', which a later call may move or free before 'first' is used",
-    mark: [4,3,14],
+    mark: [2,20,19],
     after: `#include <vector>
 int first_then_add(std::vector<int> &v) {
   size_t first = 0;
@@ -164,7 +164,7 @@ void drop_negatives(std::vector<int> &v) {
     if (*it < 0) v.erase(it);
 }`,
     error: "'it' points into 'v', which a later call may move or free before 'it' is used",
-    mark: [4,18,11],
+    mark: [2,21,19],
     after: `#include <vector>
 void drop_negatives(std::vector<int> &v) {
   std::erase_if(v, [](int x) { return x < 0; });
@@ -181,7 +181,7 @@ int make_and_read() {
   delete n;
   return r;
 }`,
-    error: "'new' is not allowed in Safe C++; use std::make_unique, std::make_shared or a container",
+    error: "'new' is not allowed; a raw owning pointer could be freed twice or used after it is freed [SCX0048]",
     mark: [3,13,3],
     after: `#include <memory>
 struct Node { int value = 0; };
@@ -219,7 +219,7 @@ std::string user_name(int id) {
   int n = sizeof(a) / sizeof(a[0]);
   return a[n - 1];
 }`,
-    error: "indexing a C array or raw pointer is not allowed in Safe C++; use std::array, std::vector or std::span, whose operator[] is checked",
+    error: "'a[n - 1]' indexes a C array or raw pointer; nothing checks that the index is in bounds [SCX0036]",
     mark: [4,10,1],
     after: `#include <array>
 int last() {
@@ -236,7 +236,7 @@ int last() {
 void record_hit() {
   hits++;
 }`,
-    error: "a mutable global or static variable is not allowed in Safe C++; pass it as a parameter, make it const, or for a number, bool or enum shared across threads use std::atomic<T>",
+    error: "'hits' is a mutable global or static; any function could change it while a caller holds a borrow into it [SCX0024]",
     mark: [1,5,4],
     after: `#include <atomic>
 std::atomic<int> hits = 0;
@@ -257,7 +257,7 @@ bool shorter(std::string &a, std::string &b) {
 void sort_words(std::vector<std::string> &w) {
   std::sort(w.begin(), w.end(), shorter);
 }`,
-    error: "a function taking writable references handed to a library function is not allowed in Safe C++; the library may pass the same object twice; take views as views of const (std::span<const T>) and other parameters by value or const reference",
+    error: "std::sort may call 'shorter' with the same element as both arguments, and 'shorter' takes writable references; two writable views of one element are not allowed [SCX0031]",
     mark: [8,33,7],
     after: `#include <algorithm>
 #include <string>
@@ -301,7 +301,7 @@ export const C_EXAMPLES: Example[] = [
   return s;
 }`,
     error: "array subscript on single pointer 'a' must use a constant index of 0 to be in bounds",
-    mark: [3,36,4],
+    mark: [3,37,3],
     after: `int sum(int n, const int *__counted_by(n) a) {
   int s = 0;
   for (int i = 0; i < n; i++) s += a[i];
@@ -398,7 +398,7 @@ int square(int n) {
   return a[4];
 }`,
     error: "array index 4 is past the end of the array (that has type 'int[4]')",
-    mark: [3,10,4],
+    mark: [3,10,3],
     after: `int last(void) {
   int a[4] = {1, 2, 3, 4};
   return a[3];
@@ -413,7 +413,7 @@ int square(int n) {
   return &n;
 }`,
     error: "this returns a pointer to 'n', which ends with the function",
-    mark: [3,10,2],
+    mark: [3,3,6],
     after: `#include <stdlib.h>
 int *_Owned _Nullable counter(void) {
   int *_Owned _Nullable n = calloc(1, sizeof(int));
