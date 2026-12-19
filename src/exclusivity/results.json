@@ -295,6 +295,10 @@
    ],
    "notes": [
     [
+     5,
+     "note: make 'a' and 'b' const: bool same(const std::string &a, const std::string &b)"
+    ],
+    [
      9,
      "note: pass the object once"
     ],
