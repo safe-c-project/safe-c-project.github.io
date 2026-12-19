@@ -18,20 +18,22 @@ export const SHORT_EXAMPLES: Short[] = [
   {
     lang: "cpp",
     label: "C++",
-    code: `#include <span>
-#include <vector>
-std::span<int> zeros(int n) {
-  std::vector<int> v(n);
-  return v;
+    code: `int sum(const int *p, int n) {
+  int s = 0;
+  for (int i = 0; i < n; i++)
+    s += p[i];
+  return s;
 }`,
-    error: "stack memory associated with local variable 'v' is returned",
-    mark: [5, 10, 1],
-    fixed: `#include <vector>
-std::vector<int> zeros(int n) {
-  std::vector<int> v(n);
-  return v;
+    error: "'p[i]' indexes a C array or raw pointer; nothing checks that the index is in bounds [SCX0036]",
+    mark: [4, 10, 4],
+    fixed: `#include <span>
+int sum(std::span<const int> xs) {
+  int s = 0;
+  for (int x : xs)
+    s += x;
+  return s;
 }`,
-    fix: "The span outlives the vector it views. Return the `std::vector<int>` instead.",
+    fix: "A pointer and a length can disagree. A `std::span` carries both, and a range-for can't run past the end.",
   },
   {
     lang: "c",
@@ -449,13 +451,13 @@ void greet(const char *name) {
   const char *data;
   int pos;
 };`,
-    error: "'data' stores a borrow, which nothing can end when its owner does; if it frees what it points to declare it '_Owned', if it is a literal or a global '_Static', otherwise pass the pointer as a parameter or keep an index; a back pointer may be '_Unchecked'",
+    error: "'data' stores a borrow, which nothing can end when its owner does; mark the struct '_View' if it only lives in locals and parameters, declare the field '_Owned' if it frees what it points to, '_Static' if it points to a literal or a global, or keep an index",
     mark: [2,15,4],
     after: `struct _View reader {
   const char *data;
   int pos;
 };`,
-    why: "Mark the struct `_View`. A view holds borrowed pointers, lives only in locals and parameters, and has to end before what it points to is freed or changed.",
+    why: "Mark the struct `_View`. A view can hold any number of borrowed pointers. It lives only in locals and parameters, and the compiler checks each pointer in it ends before what it points to is freed.",
   },
   {
     title: "Read before it is set",
