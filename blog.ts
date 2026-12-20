@@ -62,7 +62,7 @@ const page = (title: string, body: string) => `<!doctype html>
 <style>${CSS}</style>
 </head><body><main>
 <header><img src="/img/safe-c.svg" alt="" width="24" height="24"><a href="/blog/">Safe C blog</a>
-<nav><a href="/">Playground</a><a href="${SOURCE_REPO}">GitHub</a></nav></header>
+<nav><a href="/">Playground</a><a href="https://discord.gg/4ncnTQExnV">Discord</a><a href="${SOURCE_REPO}">GitHub</a></nav></header>
 ${body}
 </main></body></html>
 `;
