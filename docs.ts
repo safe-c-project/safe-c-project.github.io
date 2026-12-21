@@ -195,11 +195,15 @@ export function buildDocs(repo: string, out: string): number {
       html = `<h1>${esc(g.title)}</h1>${html}`;
     }
     if (g.slug === "faq") {
-      // A contents list of the questions, built from the h3s so it can never drift from them.
-      const qs = [...html.matchAll(/<h3 id="([^"]+)">([\s\S]*?)<\/h3>/g)];
-      if (!qs.length) throw new Error("docs faq: no ### questions to list");
-      const toc = `<ul class="faq-toc">${qs.map((m) => `<li><a href="#${m[1]}">${m[2]}</a></li>`).join("")}</ul>`;
-      html = html.replace(/<h3 id="/, toc + "<h3 id=\"");
+      // A contents list built from the headings so it can never drift from them: ### groups, #### questions.
+      const hs = [...html.matchAll(/<h([34]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)];
+      if (!hs.some((m) => m[1] === "4")) throw new Error("docs faq: no #### questions to list");
+      let toc = "";
+      for (const [, level, id, text] of hs) {
+        if (level === "3") toc += `${toc ? "</ul></li>" : ""}<li><a href="#${id}"><b>${text}</b></a><ul>`;
+        else toc += `<li><a href="#${id}">${text}</a></li>`;
+      }
+      html = html.replace(/<h3 id="/, `<ul class="faq-toc">${toc}</ul></li></ul><h3 id="`);
     }
     for (const m of html.matchAll(/\sid="([^"]+)"/g)) if (!idPage.has(m[1]!)) idPage.set(m[1]!, g.slug);
     pages.push({ slug: g.slug, title: g.title, html, source: GUIDE_SRC });
