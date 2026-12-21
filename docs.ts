@@ -194,6 +194,13 @@ export function buildDocs(repo: string, out: string): number {
     } else {
       html = `<h1>${esc(g.title)}</h1>${html}`;
     }
+    if (g.slug === "faq") {
+      // A contents list of the questions, built from the h3s so it can never drift from them.
+      const qs = [...html.matchAll(/<h3 id="([^"]+)">([\s\S]*?)<\/h3>/g)];
+      if (!qs.length) throw new Error("docs faq: no ### questions to list");
+      const toc = `<ul class="faq-toc">${qs.map((m) => `<li><a href="#${m[1]}">${m[2]}</a></li>`).join("")}</ul>`;
+      html = html.replace(/<h3 id="/, toc + "<h3 id=\"");
+    }
     for (const m of html.matchAll(/\sid="([^"]+)"/g)) if (!idPage.has(m[1]!)) idPage.set(m[1]!, g.slug);
     pages.push({ slug: g.slug, title: g.title, html, source: GUIDE_SRC });
   }
