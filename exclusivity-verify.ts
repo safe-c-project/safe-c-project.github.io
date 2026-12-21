@@ -6,7 +6,7 @@
 //
 // Usage:
 //   bun exclusivity-verify.ts --clang <Safe C++ clang++> [--md <exclusivity.md>] [--write]
-// --md defaults to safe-c-docs/exclusivity.md in the checkout that holds the compiler (<root>/build.noindex/bin/clang++).
+// --md defaults to safe-c-docs/memory-safety.md in the checkout that holds the compiler (<root>/build.noindex/bin/clang++).
 // Without --write it also fails if results.json differs from what the compilers print now.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -185,7 +185,7 @@ function main(argv: string[]) {
 
   // Links: each one opens its marker's program, and each marker has the links its kind needs.
   const mi = argv.indexOf("--md");
-  const mdPath = mi >= 0 ? argv[mi + 1]! : join(dirname(cxx), "../../safe-c-docs/exclusivity.md");
+  const mdPath = mi >= 0 ? argv[mi + 1]! : join(dirname(cxx), "../../safe-c-docs/memory-safety.md");
   if (!existsSync(mdPath)) fail(`${mdPath}: not found; pass --md`);
   else {
     const md = readFileSync(mdPath, "utf8");

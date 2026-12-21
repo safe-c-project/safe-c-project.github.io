@@ -29,7 +29,7 @@ const DROPPED = new Set(["Table of contents", "Docs"]);
 const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["exclusivity", "Temporal and spatial safety"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["memory-safety", "Temporal and spatial safety"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
   { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
@@ -201,8 +201,8 @@ export function buildDocs(repo: string, out: string): number {
   const docNames = readdirSync(join(repo, "safe-c-docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((n) => n !== "guide");
   for (const name of docNames) {
     const text = readFileSync(join(repo, "safe-c-docs", name + ".md"), "utf8");
-    // exclusivity.md gets its own layout: each rule's code as a Rust / Safe C++ pair (exclusivity.ts).
-    const custom = name === "exclusivity";
+    // memory-safety.md gets its own layout: each rule's code as a Rust / Safe C++ pair (exclusivity.ts).
+    const custom = name === "memory-safety";
     let html = custom ? exclusivityHtml(text, md) : md(text);
     const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     const title = h1 ? h1[1]!.replace(/<[^>]+>/g, "") : name;
