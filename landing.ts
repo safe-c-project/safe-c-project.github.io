@@ -397,7 +397,7 @@ ${card("Adopt it with no risk", "The analysis can run statically, without replac
 <rect x="182" y="208" width="172" height="62" rx="12" fill="#2a1416" stroke="#7a2f36"/>
 <text x="268" y="234" class="h">a list of errors</text><text x="268" y="255" class="m">no files generated</text>
 </svg>
-<p>Or use it as your compiler. Indexing that can't be proven safe at compile time gets a run-time bounds check, 0% to 9% overhead in <a href='/docs/performance/'>our ports</a>. Mark a hot function <code>__bounds_proven</code>, in C or C++, and its bounds are proven at compile time, with no checks left. If they can't be proven, the compiler emits an error.</p>
+<p>Or use it as your compiler. Indexing that can't be proven safe at compile time gets a run-time bounds check. In C++ that is hardened libc++, which Google runs across its production servers at <a href='https://security.googleblog.com/2024/11/retrofitting-spatial-safety-to-hundreds.html'>an average 0.30% cost</a>. In C, our ports range from 0% to 72% (<a href='/docs/performance/'>numbers</a>). Mark a hot function <code>__bounds_proven</code>, in C or C++, and its bounds are proven at compile time, with no checks left. If they can't be proven, the compiler emits an error.</p>
 <svg class="pipe h" viewBox="0 0 720 100" role="img" aria-label="Used as your compiler, safec++ or safecc builds your code into object files and binaries with bounds checks.">
 <rect x="10" y="18" width="150" height="64" rx="12" fill="#1d2736" stroke="#33435a"/>
 <text x="85" y="45" class="h">your code</text><text x="85" y="66" class="m">src/*.cpp, src/*.c</text>
