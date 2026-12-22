@@ -204,7 +204,7 @@ const tokens = (l: string, lang: Lang): [string, string][] => {
   return out;
 };
 // One line as HTML, with columns [from, to) (0-based) wrapped in <u class="bad">.
-export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
+export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp", cls = "bad") => {
   let html = "", pos = 0;
   for (const [t, c] of tokens(l, lang)) {
     for (let k = 0; k < t.length; ) {
@@ -212,7 +212,7 @@ export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
       const stop = inBad ? to : pos + k < from ? from : Infinity;
       const piece = t.slice(k, Math.min(t.length, stop - pos));
       const span = c ? `<i class="${c}">${esc(piece)}</i>` : esc(piece);
-      html += inBad ? `<u class="bad">${span}</u>` : span;
+      html += inBad ? `<u class="${cls}">${span}</u>` : span;
       k += piece.length;
     }
     pos += t.length;
@@ -220,15 +220,20 @@ export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
   return html || " ";
 };
 // A whole block of code as HTML. Block comments are found first, since they can span lines.
-// marks: line (0-based) to the columns to underline.
-export const blockHtml = (code: string, lang: Lang, marks = new Map<number, [number, number]>()) => {
+// marks: line (0-based) to the columns to underline and the class: "bad", or "see" for a place the error also
+// names. A line in the margin joins the marked lines when there are several.
+export type Mark = [from: number, to: number, cls: "bad" | "see"];
+export const blockHtml = (code: string, lang: Lang, marks = new Map<number, Mark>()) => {
   const parts: string[] = [];
   let at = 0;
+  const first = Math.min(...marks.keys()), last = Math.max(...marks.keys());
   let line = 0, col = 0;  // where the text being colored starts
   const lines = (s: string) => {
     const html = s.split("\n").map((l, k) => {
-      const [from, to] = marks.get(line + k) ?? [-1, -1], c = k ? 0 : col;
-      return l && lineHtml(l, from - c, to - c, lang);
+      const [from, to, cls] = marks.get(line + k) ?? [-1, -1, "bad"], c = k ? 0 : col, n = line + k;
+      const html = l && lineHtml(l, from - c, to - c, lang, cls);
+      if (marks.size < 2 || c || n < first || n > last) return html;
+      return `<span class="tr${marks.has(n) ? " at" : ""}${n === first ? " top" : n === last ? " end" : ""}">${html}</span>`;
     }).join("\n");
     skip(s);
     return html;

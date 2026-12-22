@@ -5,7 +5,7 @@
 import { SEARCH_BUTTON, SEARCH_CSS, SEARCH_DIALOG, SEARCH_JS, sections, type Entry } from "./search";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { blockHtml, landingHtml, type Lang } from "./landing";
+import { blockHtml, landingHtml, type Lang, type Mark } from "./landing";
 import { EXCLUSIVITY_CSS, exclusivityHtml } from "./exclusivity";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
@@ -15,23 +15,28 @@ const unesc = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").repla
 const outputHtml = (s: string) => esc(s).replace(/^([^|\n]*?)\b(error|warning):/gm, '$1<i class="er">$2:</i>').replace(/^([^|\n]*?)\bnote:/gm, '$1<i class="cm">note:</i>')
   .replace(/^(\s*\|\s*)([~^][~^ ]*)$/gm, '$1<i class="er">$2</i>');
 // Syntax colors are added here, so the pages don't load a highlighter.
-// What each error in the compiler output points at, as columns of a line of the code above it. Where the output
-// quotes the line, the line is found by its text (the code shown can leave out lines the compiler saw).
+// The code that each error and note in the compiler output points at, as columns of a line of the code above it.
+// Where the output quotes the line, the line is found by its text (the code shown can leave out lines the compiler saw).
+// The call that frees or moves the memory is the red one, even though the error is reported where the borrow starts.
+const DAMAGE = /note: this call may move or free/;
 const errorMarks = (code: string, output: string) => {
-  const marks = new Map<number, [number, number]>(), src = code.split("\n"), out = output.split("\n");
+  const marks = new Map<number, Mark>(), src = code.split("\n"), out = output.split("\n");
   const bare = (l: string) => l.replace(/\s*\/\/.*$/, "").replace(/^\s*return /, "").trim();
+  const damage = out.some((l) => DAMAGE.test(l));
   out.forEach((l, k) => {
-    const m = l.match(/^example\.\w+:(\d+):(\d+): error:/);
+    const m = l.match(/^example\.\w+:(\d+):(\d+): (error|note):/);
     if (!m) return;
     const quoted = out[k + 1]?.match(/^\s*\d+ \| (.*)$/), caret = out[k + 2]?.match(/^\s*\| (.*)$/)?.[1];
+    if (m[3] === "note" && !quoted) return;
     const n = quoted ? src.findIndex((s) => bare(s) !== "" && bare(s) === bare(quoted[1])) : +m[1] - 1;
-    if (n < 0 || src[n] === undefined) return;
+    if (n < 0 || src[n] === undefined || marks.has(n)) return;
     const shift = quoted ? src[n].indexOf(bare(src[n])) - quoted[1].indexOf(bare(src[n])) : 0;
     const range = caret?.match(/[~^]+/);
     const from = (range && range[0].length > 1 ? range.index! : +m[2] - 1) + shift;
     // A name, '*p', or a bracket and what it holds: one character is hard to see.
     const word = src[n].slice(from).match(/^(?:\*?\w+(?:::\w+)*|\([^()]*\)|\[[^[\]]*\])/)?.[0].length ?? 1;
-    marks.set(n, [from, from + (range && range[0].length > 1 ? range[0].length : word)]);
+    const red = damage ? DAMAGE.test(l) : m[3] === "error";
+    marks.set(n, [from, from + (range && range[0].length > 1 ? range[0].length : word), red ? "bad" : "see"]);
   });
   return marks;
 };
@@ -102,6 +107,10 @@ code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(
 pre{background:var(--navy);color:#e6edf3;padding:14px 16px;border-radius:10px;overflow-x:auto;line-height:1.5}
 pre code{background:none;padding:0;color:inherit;font-size:13px}
 pre.wrap-msg{white-space:pre-wrap;overflow-wrap:anywhere}pre i{font-style:normal}pre .kw,pre .pp{color:#c4a7ff}pre .ty{color:#7cc4ff}pre .st{color:#a5d6a7}pre .nu{color:#f5b87a}pre .cm{color:#8b9cb2}pre .er{color:#ff9d94;font-weight:600}pre u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
+pre u.see{text-decoration:underline solid #e6edf3;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
+pre .tr{position:relative}pre .tr::before{content:"";position:absolute;left:-9px;top:-3px;height:24.5px;border-left:1.5px solid #9fb0c3}
+pre .tr.top::before{top:7px;height:14.5px}pre .tr.end::before{height:10px}
+pre .tr.at::after{content:"";position:absolute;left:-9px;top:7px;width:6px;border-top:1.5px solid #9fb0c3}
 blockquote{margin:16px 0;color:var(--muted);font-style:italic}
 table{border-collapse:collapse;margin:16px 0;font-size:14.5px;display:block;overflow-x:auto}
 th,td{border:1px solid var(--line);padding:7px 12px;text-align:left;vertical-align:top}
