@@ -75,6 +75,9 @@ const PLAY_REDIRECT = redirectPage(`location.replace('/playground/' + location.s
 // /docs/exclusivity/ was the memory safety page's address, linked from posts: keep the #anchor.
 const EXCLUSIVITY_REDIRECT = redirectPage(`location.replace('/docs/memory-safety/' + location.hash);`);
 
+// /docs/overview/ was split between other pages.
+const OVERVIEW_REDIRECT = redirectPage(`location.replace('/docs/examples/');`);
+
 // GitHub Pages serves this for any missing path. The old docs site had /docs/ (the README),
 // /docs/<name>/ (safe-c-docs/<name>.md) and /src/<repo path>/ (a source file): send each to GitHub.
 const NOT_FOUND = redirectPage(`
@@ -134,6 +137,8 @@ function main(argv: string[]) {
   const docs = buildDocs(repo, out);
   mkdirSync(join(out, "docs", "exclusivity"), { recursive: true });
   writeFileSync(join(out, "docs", "exclusivity", "index.html"), EXCLUSIVITY_REDIRECT);
+  mkdirSync(join(out, "docs", "overview"), { recursive: true });
+  writeFileSync(join(out, "docs", "overview", "index.html"), OVERVIEW_REDIRECT);
   console.log(`built ${out}: playground, ${docs} docs pages, ${posts} blog posts, ${std.length} safe-c-std headers`);
 }
 
