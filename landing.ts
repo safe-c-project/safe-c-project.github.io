@@ -179,7 +179,7 @@ export const playLink = (lang: string, code: string) =>
 
 // A line that is not in the other pane is marked as removed (before) or added (after).
 // Syntax colors for the example code, done here so the page doesn't load a highlighter.
-const KEYWORDS = new Set("auto break case const constexpr continue default delete do else enum for if inline namespace new nullptr return sizeof static struct switch template this typedef typename union using void while true false NULL".split(" "));
+const KEYWORDS = new Set("alignas alignof auto break case catch class co_await co_return co_yield concept const const_cast consteval constexpr constinit continue decltype default delete do dynamic_cast else enum explicit export extern final for friend goto if inline mutable namespace new noexcept nullptr operator override private protected public register reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this thread_local throw try typedef typename typeof union using virtual void volatile while true false NULL".split(" "));
 const TYPES = new Set("bool char double float int long short signed unsigned size_t".split(" "));
 const RUST_KEYWORDS = new Set("as break const continue crate else enum false fn for if impl in let loop match mod move mut pub ref return self Self static struct trait true type unsafe use where while".split(" "));
 const RUST_TYPES = new Set("bool char f32 f64 i8 i16 i32 i64 isize str u8 u16 u32 u64 usize String Vec Option Box Rc RefCell AtomicI32 Ordering".split(" "));
@@ -199,7 +199,7 @@ const tokens = (l: string, lang: Lang): [string, string][] => {
   const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d[\w.]*)|(\b(?:std|safe)::\w+|\b_[A-Z]\w*|\b__\w+)|(\b[A-Za-z_]\w*\b)|(\s+|.)/g;
   for (const m of l.matchAll(re)) {
     const t = m[0];
-    out.push([t, m[1] ? "cm" : m[2] ? "st" : m[3] ? "nu" : m[4] ? "ty" : m[5] ? (KEYWORDS.has(t) ? "kw" : TYPES.has(t) ? "ty" : "") : ""]);
+    out.push([t, m[1] ? "cm" : m[2] ? "st" : m[3] ? "nu" : m[4] ? "ty" : m[5] ? (KEYWORDS.has(t) ? "kw" : TYPES.has(t) || /^u?int\w*_t$|^(ptrdiff|ssize)_t$/.test(t) ? "ty" : "") : ""]);
   }
   return out;
 };
@@ -218,6 +218,18 @@ export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
     pos += t.length;
   }
   return html || " ";
+};
+// A whole block of code as HTML. Block comments are found first, since they can span lines.
+export const blockHtml = (code: string, lang: Lang) => {
+  const parts: string[] = [];
+  let at = 0;
+  const lines = (s: string) => s.split("\n").map((l) => l && lineHtml(l, -1, -1, lang)).join("\n");
+  for (const m of code.matchAll(/"(?:[^"\\\n]|\\.)*"|\/\/.*|(\/\*[\s\S]*?\*\/)/g)) {
+    if (!m[1]) continue;
+    parts.push(lines(code.slice(at, m.index)), `<i class="cm">${esc(m[1])}</i>`);
+    at = m.index + m[1].length;
+  }
+  return parts.join("") + lines(code.slice(at));
 };
 const markedLines = (code: string, [line, col, len]: [number, number, number], lang: Lang = "cpp") =>
   code.split("\n").map((l, i) => `<span>${i + 1 === line ? lineHtml(l, col - 1, col - 1 + len, lang) : lineHtml(l, -1, -1, lang)}</span>`).join("");
@@ -441,7 +453,7 @@ ${card("Evidence and proof", "The core logic is proven sound in Lean. The implem
 
 <section class="next"><h2>What's next?</h2><div class="links">
 <a href="/docs/how-it-works/"><b>How it works</b><span>The borrow checker, lifetimes, bounds and the rules behind them.</span></a>
-<a href="/docs/memory-safety/"><b>Memory safety design</b><span>Each rule next to Rust, with the Lean proofs and what they assume.</span></a>
+<a href="/docs/memory-safety/"><b>Memory safety rules</b><span>The 11 rules, with code each one refuses and code it accepts.</span></a>
 <a href="/docs/adoption-cxx/"><b>Adopting Safe C++</b><span>Move a C++ codebase over one file at a time.</span></a>
 <a href="/docs/adoption/"><b>Adopting Safe C</b><span>Annotations and the order to add them in a C codebase.</span></a>
 <a href="/docs/comparison/"><b>Compared to other approaches</b><span>Rust, Fil-C, Circle, profiles and more.</span></a>

@@ -5,12 +5,21 @@
 import { SEARCH_BUTTON, SEARCH_CSS, SEARCH_DIALOG, SEARCH_JS, sections, type Entry } from "./search";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { landingHtml } from "./landing";
+import { blockHtml, landingHtml, type Lang } from "./landing";
 import { EXCLUSIVITY_CSS, exclusivityHtml } from "./exclusivity";
 
 const REPO = "https://github.com/safe-c-project/safe-c";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const md = (text: string) => Bun.markdown.html(text, { headings: { ids: true } });
+const unesc = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+// Compiler output: the words error, warning and note, and the line of carets under the code.
+const outputHtml = (s: string) => esc(s).replace(/^([^|\n]*?)\b(error|warning):/gm, '$1<i class="er">$2:</i>').replace(/^([^|\n]*?)\bnote:/gm, '$1<i class="cm">note:</i>')
+  .replace(/^(\s*\|\s*)([~^][~^ ]*)$/gm, '$1<i class="er">$2</i>');
+// Syntax colors are added here, so the pages don't load a highlighter.
+const highlight = (html: string) =>
+  html.replace(/(<pre><code class="language-(c|cpp|rust|text)">)([\s\S]*?)(<\/code><\/pre>)/g, (_, open, lang, code, close) =>
+    // Messages wrap, unless a caret line has to stay under its code.
+    (lang === "text" && !/^\s*\d*\s*\|/m.test(code) ? open.replace("<pre>", '<pre class="wrap-msg">') : open) + (lang === "text" ? outputHtml(unesc(code)) : blockHtml(unesc(code), lang as Lang)) + close);
+const md = (text: string) => highlight(Bun.markdown.html(text, { headings: { ids: true } }));
 
 // README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
 const GUIDE: { slug: string; title: string; sections: string[] }[] = [
@@ -29,7 +38,7 @@ const DROPPED = new Set(["Table of contents", "Docs"]);
 const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["memory-safety", "Temporal and spatial safety"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["memory-safety", "Memory safety rules"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
   { group: "Reference", items: [["adopters", "Who uses it"], ["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
@@ -69,6 +78,7 @@ main h2:hover a.anchor,main h3:hover a.anchor{visibility:visible}
 code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:2px 5px;border-radius:5px}
 pre{background:var(--navy);color:#e6edf3;padding:14px 16px;border-radius:10px;overflow-x:auto;line-height:1.5}
 pre code{background:none;padding:0;color:inherit;font-size:13px}
+pre.wrap-msg{white-space:pre-wrap;overflow-wrap:anywhere}pre i{font-style:normal}pre .kw,pre .pp{color:#c4a7ff}pre .ty{color:#7cc4ff}pre .st{color:#a5d6a7}pre .nu{color:#f5b87a}pre .cm{color:#8b9cb2}pre .er{color:#ff9d94;font-weight:600}
 blockquote{margin:16px 0;color:var(--muted);font-style:italic}
 table{border-collapse:collapse;margin:16px 0;font-size:14.5px;display:block;overflow-x:auto}
 th,td{border:1px solid var(--line);padding:7px 12px;text-align:left;vertical-align:top}
@@ -212,8 +222,8 @@ export function buildDocs(repo: string, out: string): number {
   const docNames = readdirSync(join(repo, "safe-c-docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).filter((n) => n !== "guide");
   for (const name of docNames) {
     const text = readFileSync(join(repo, "safe-c-docs", name + ".md"), "utf8");
-    // memory-safety.md gets its own layout: each rule's code as a Rust / Safe C++ pair (exclusivity.ts).
-    const custom = name === "memory-safety";
+    // The older memory-safety.md, with Rust next to each rule, has its own layout (exclusivity.ts).
+    const custom = name === "memory-safety" && text.includes("<!-- example:");
     let html = custom ? exclusivityHtml(text, md) : md(text);
     const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     const title = h1 ? h1[1]!.replace(/<[^>]+>/g, "") : name;
