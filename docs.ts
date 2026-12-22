@@ -15,10 +15,33 @@ const unesc = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").repla
 const outputHtml = (s: string) => esc(s).replace(/^([^|\n]*?)\b(error|warning):/gm, '$1<i class="er">$2:</i>').replace(/^([^|\n]*?)\bnote:/gm, '$1<i class="cm">note:</i>')
   .replace(/^(\s*\|\s*)([~^][~^ ]*)$/gm, '$1<i class="er">$2</i>');
 // Syntax colors are added here, so the pages don't load a highlighter.
+// What each error in the compiler output points at, as columns of a line of the code above it. Where the output
+// quotes the line, the line is found by its text (the code shown can leave out lines the compiler saw).
+const errorMarks = (code: string, output: string) => {
+  const marks = new Map<number, [number, number]>(), src = code.split("\n"), out = output.split("\n");
+  const bare = (l: string) => l.replace(/\s*\/\/.*$/, "").replace(/^\s*return /, "").trim();
+  out.forEach((l, k) => {
+    const m = l.match(/^example\.\w+:(\d+):(\d+): error:/);
+    if (!m) return;
+    const quoted = out[k + 1]?.match(/^\s*\d+ \| (.*)$/), caret = out[k + 2]?.match(/^\s*\| (.*)$/)?.[1];
+    const n = quoted ? src.findIndex((s) => bare(s) !== "" && bare(s) === bare(quoted[1])) : +m[1] - 1;
+    if (n < 0 || src[n] === undefined) return;
+    const shift = quoted ? src[n].indexOf(bare(src[n])) - quoted[1].indexOf(bare(src[n])) : 0;
+    const range = caret?.match(/[~^]+/);
+    const from = (range && range[0].length > 1 ? range.index! : +m[2] - 1) + shift;
+    // A name, '*p', or a bracket and what it holds: one character is hard to see.
+    const word = src[n].slice(from).match(/^(?:\*?\w+(?:::\w+)*|\([^()]*\)|\[[^[\]]*\])/)?.[0].length ?? 1;
+    marks.set(n, [from, from + (range && range[0].length > 1 ? range[0].length : word)]);
+  });
+  return marks;
+};
 const highlight = (html: string) =>
-  html.replace(/(<pre><code class="language-(c|cpp|rust|text)">)([\s\S]*?)(<\/code><\/pre>)/g, (_, open, lang, code, close) =>
+  html.replace(/<pre><code class="language-(c|cpp|rust|text)">([\s\S]*?)<\/code><\/pre>(?=(?:\s*<pre><code class="language-text">([\s\S]*?)<\/code>)?)/g, (_, lang, code, output) => {
     // Messages wrap, unless a caret line has to stay under its code.
-    (lang === "text" && !/^\s*\d*\s*\|/m.test(code) ? open.replace("<pre>", '<pre class="wrap-msg">') : open) + (lang === "text" ? outputHtml(unesc(code)) : blockHtml(unesc(code), lang as Lang)) + close);
+    if (lang === "text") return `<pre${/^\s*\d*\s*\|/m.test(code) ? "" : ' class="wrap-msg"'}><code class="language-text">${outputHtml(unesc(code))}</code></pre>`;
+    const text = unesc(code);
+    return `<pre><code class="language-${lang}">${blockHtml(text, lang as Lang, output ? errorMarks(text, unesc(output)) : undefined)}</code></pre>`;
+  });
 const md = (text: string) => highlight(Bun.markdown.html(text, { headings: { ids: true } }));
 
 // README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
@@ -78,7 +101,7 @@ main h2:hover a.anchor,main h3:hover a.anchor{visibility:visible}
 code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:2px 5px;border-radius:5px}
 pre{background:var(--navy);color:#e6edf3;padding:14px 16px;border-radius:10px;overflow-x:auto;line-height:1.5}
 pre code{background:none;padding:0;color:inherit;font-size:13px}
-pre.wrap-msg{white-space:pre-wrap;overflow-wrap:anywhere}pre i{font-style:normal}pre .kw,pre .pp{color:#c4a7ff}pre .ty{color:#7cc4ff}pre .st{color:#a5d6a7}pre .nu{color:#f5b87a}pre .cm{color:#8b9cb2}pre .er{color:#ff9d94;font-weight:600}
+pre.wrap-msg{white-space:pre-wrap;overflow-wrap:anywhere}pre i{font-style:normal}pre .kw,pre .pp{color:#c4a7ff}pre .ty{color:#7cc4ff}pre .st{color:#a5d6a7}pre .nu{color:#f5b87a}pre .cm{color:#8b9cb2}pre .er{color:#ff9d94;font-weight:600}pre u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
 blockquote{margin:16px 0;color:var(--muted);font-style:italic}
 table{border-collapse:collapse;margin:16px 0;font-size:14.5px;display:block;overflow-x:auto}
 th,td{border:1px solid var(--line);padding:7px 12px;text-align:left;vertical-align:top}

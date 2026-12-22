@@ -220,13 +220,28 @@ export const lineHtml = (l: string, from = -1, to = -1, lang: Lang = "cpp") => {
   return html || " ";
 };
 // A whole block of code as HTML. Block comments are found first, since they can span lines.
-export const blockHtml = (code: string, lang: Lang) => {
+// marks: line (0-based) to the columns to underline.
+export const blockHtml = (code: string, lang: Lang, marks = new Map<number, [number, number]>()) => {
   const parts: string[] = [];
   let at = 0;
-  const lines = (s: string) => s.split("\n").map((l) => l && lineHtml(l, -1, -1, lang)).join("\n");
+  let line = 0, col = 0;  // where the text being colored starts
+  const lines = (s: string) => {
+    const html = s.split("\n").map((l, k) => {
+      const [from, to] = marks.get(line + k) ?? [-1, -1], c = k ? 0 : col;
+      return l && lineHtml(l, from - c, to - c, lang);
+    }).join("\n");
+    skip(s);
+    return html;
+  };
+  const skip = (s: string) => {
+    const n = s.split("\n").length - 1;
+    line += n;
+    col = n ? s.length - s.lastIndexOf("\n") - 1 : col + s.length;
+  };
   for (const m of code.matchAll(/"(?:[^"\\\n]|\\.)*"|\/\/.*|(\/\*[\s\S]*?\*\/)/g)) {
     if (!m[1]) continue;
     parts.push(lines(code.slice(at, m.index)), `<i class="cm">${esc(m[1])}</i>`);
+    skip(m[1]);
     at = m.index + m[1].length;
   }
   return parts.join("") + lines(code.slice(at));
