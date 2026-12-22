@@ -30,7 +30,7 @@ const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
   { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["memory-safety", "Temporal and spatial safety"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
-  { group: "Reference", items: [["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
+  { group: "Reference", items: [["adopters", "Who uses it"], ["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
 // css: extra styles for this page only.

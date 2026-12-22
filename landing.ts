@@ -429,6 +429,7 @@ ${card("Evidence and proof", "The core logic is proven sound in Lean. The implem
 </div>
 
 <section class="quotes"><h2>User feedback</h2><div class="qs">
+<div class="q"><p>"It's awesome. Yep, it gives you Rust-like safety guarantees using regular C code and annotations, so the code can still compile with any C compiler. The overhead is minimal."</p><div class="who"><a href="https://x.com/jedisct1/status/2134967974297542921">Frank Denis</a>, author of libsodium</div></div>
 <div class="q"><p>"safecc uncovered 3 bugs after few hours annotating my code."</p><div class="who"><a href="${REPO}/issues/69#issuecomment-7457656270">Zabrane</a>, on their C code</div></div>
 <div class="q"><p>"I think this is very very promising and I found some problems in our code!"</p><div class="who"><a href="${REPO}/issues/79#issuecomment-7514944132">Martin Webrant</a>, running safec++ on his team's codebase</div></div>
 <div class="q"><p>"It looks like Safe C++ can be used now."</p><div class="who"><a href="https://cristianadam.eu/20261217/porting-markus-to-safe-cpp/">Cristian Adam</a>, after porting his 9,000-line Markdown library</div></div>
