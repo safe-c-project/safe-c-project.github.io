@@ -40,13 +40,26 @@ const errorMarks = (code: string, output: string) => {
   });
   return marks;
 };
-const highlight = (html: string) =>
-  html.replace(/<pre><code class="language-(c|cpp|rust|text)">([\s\S]*?)<\/code><\/pre>(?=(?:\s*<pre><code class="language-text">([\s\S]*?)<\/code>)?)/g, (_, lang, code, output) => {
+// Each line of a C or C++ block is numbered. A refused example (compiler output follows it) has its bad line
+// tinted red, and the lines its accepted version adds are green.
+const highlight = (html: string) => {
+  let refused: { text: string; end: number } | undefined;
+  return html.replace(/<pre><code class="language-(c|cpp|rust|text)">([\s\S]*?)<\/code><\/pre>(?=(?:\s*<pre><code class="language-text">([\s\S]*?)<\/code>)?)/g, (_, lang, code, output, at: number) => {
     // Messages wrap, unless a caret line has to stay under its code.
     if (lang === "text") return `<pre${/^\s*\d*\s*\|/m.test(code) ? "" : ' class="wrap-msg"'}><code class="language-text">${outputHtml(unesc(code))}</code></pre>`;
-    const text = unesc(code);
-    return `<pre><code class="language-${lang}">${blockHtml(text, lang as Lang, output ? errorMarks(text, unesc(output)) : undefined)}</code></pre>`;
+    const text = unesc(code).replace(/\n$/, "");
+    const marks = output && /\berror:/.test(output) ? errorMarks(text, unesc(output)) : undefined;
+    const bare = (l: string) => l.replace(/\s*\/\/.*$/, "").trim();
+    const old = !marks && refused && !/<h[1-4]/.test(html.slice(refused.end, at)) ? new Set(refused.text.split("\n").map(bare)) : undefined;
+    if (marks) refused = { text, end: at };
+    const src = text.split("\n");
+    const lines = blockHtml(text, lang as Lang, marks).split("\n").map((l, i) => {
+      const bad = marks?.get(i), cls = bad && (bad[2] ?? "bad") === "bad" ? " hit" : old && bare(src[i]!) && !old.has(bare(src[i]!)) ? " add" : "";
+      return `<span class="l${cls}">${l}</span>`;
+    }).join("\n");
+    return `<pre class="num"><code class="language-${lang}">${lines}\n</code></pre>`;
   });
+};
 const md = (text: string) => highlight(Bun.markdown.html(text, { headings: { ids: true } }));
 
 // README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
@@ -63,11 +76,11 @@ const GUIDE: { slug: string; title: string; sections: string[] }[] = [
 // README sections the site replaces with its own navigation.
 const DROPPED = new Set(["Table of contents", "Docs"]);
 
-const NAV: { group: string; items: [string, string][] }[] = [
-  { group: "Guide", items: GUIDE.map((g) => [g.slug, g.title]) },
-  { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["memory-safety", "Memory safety rules"], ["safe-cxx-details", "Safe C++ in detail"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
-  { group: "Reference", items: [["adopters", "Who uses it"], ["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
+export const NAV: { group: string; items: [string, string][] }[] = [
+  { group: "Guide", items: GUIDE.flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["memory-safety", "Memory safety rules"]] : [[g.slug, g.title]]) },
+  { group: "Safe C", items: [["rules", "What Safe C accepts"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Refused, and what to write"], ["safe-cxx-details", "Safe C++ in detail"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Reference", items: [["adopters", "Independent projects"], ["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
 // css: extra styles for this page only.
@@ -108,6 +121,10 @@ pre{background:var(--navy);color:#e6edf3;padding:14px 16px;border-radius:10px;ov
 pre code{background:none;padding:0;color:inherit;font-size:13px}
 pre.wrap-msg{white-space:pre-wrap;overflow-wrap:anywhere}pre i{font-style:normal}pre .kw,pre .pp{color:#c4a7ff}pre .ty{color:#7cc4ff}pre .st{color:#a5d6a7}pre .nu{color:#f5b87a}pre .cm{color:#8b9cb2}pre .er{color:#ff9d94;font-weight:600}pre u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
 pre u.see{text-decoration:underline solid #e6edf3;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
+pre.num{counter-reset:l}pre.num code{display:inline-block;min-width:100%}
+pre .l{display:inline-block;min-width:100%}
+pre .l::before{counter-increment:l;content:counter(l);display:inline-block;width:2ch;margin-right:1.8ch;text-align:right;color:#6c8099;user-select:none}
+pre .l.hit{background:rgba(255,107,107,.17)}pre .l.add{background:rgba(70,190,110,.17)}
 pre .tr{position:relative}pre .tr::before{content:"";position:absolute;left:-9px;top:-3px;height:24.5px;border-left:1.5px solid #9fb0c3}
 pre .tr.top::before{top:7px;height:14.5px}pre .tr.end::before{height:10px}
 pre .tr.at::after{content:"";position:absolute;left:-9px;top:7px;width:6px;border-top:1.5px solid #9fb0c3}
@@ -151,6 +168,7 @@ img{max-width:100%;height:auto}
   .top nav{gap:14px;font-size:14px}
   .brand img{width:26px;height:26px}
   .brand span{display:none}
+  pre code{font-size:12px}
   .hero .logos img{width:72px;height:72px}
   main h1,.hero h1{font-size:28px}
 }
@@ -317,6 +335,6 @@ export function buildDocs(repo: string, out: string): number {
   }
   writeFileSync(join(dir, "search.json"), JSON.stringify(index));
   // The landing page is the site root.
-  writeFileSync(join(out, "index.html"), landingHtml());
+  writeFileSync(join(out, "index.html"), landingHtml(NAV));
   return pages.length;
 }

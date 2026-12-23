@@ -245,7 +245,7 @@ export const blockHtml = (code: string, lang: Lang, marks = new Map<number, Mark
   };
   for (const m of code.matchAll(/"(?:[^"\\\n]|\\.)*"|\/\/.*|(\/\*[\s\S]*?\*\/)/g)) {
     if (!m[1]) continue;
-    parts.push(lines(code.slice(at, m.index)), `<i class="cm">${esc(m[1])}</i>`);
+    parts.push(lines(code.slice(at, m.index)), m[1].split("\n").map((l) => `<i class="cm">${esc(l)}</i>`).join("\n"));
     skip(m[1]);
     at = m.index + m[1].length;
   }
