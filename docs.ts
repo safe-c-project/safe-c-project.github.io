@@ -40,12 +40,24 @@ const errorMarks = (code: string, output: string) => {
   });
   return marks;
 };
+// A source and assembly listing: "source │ asm" per line, a '*' before an instruction the compiler added to stop the
+// program. A line with no source of its own (one statement, several instructions) has no line number.
+const listingHtml = (text: string, lang: Lang) => {
+  const rows = text.replace(/\n$/, "").split("\n").map((l) => l.split(" │"));
+  const src = blockHtml(rows.map((r) => r[0]!.trimEnd()).join("\n"), lang).split("\n");
+  let n = 0;
+  return `<div class="asm"><table><tbody>${rows.map(([a, b = ""], i) => {
+    const added = /^\s*\*/.test(b), asm = b.replace(/^\s\*?\s*/, "").trim().replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    return `<tr${added ? ' class="added"' : ""}><td>${a!.trim() ? ++n : ""}</td><td>${src[i] ?? ""}</td><td>${added ? "* " : "  "}${asm}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+};
 // Each line of a C or C++ block is numbered. A refused example (compiler output follows it) has its bad line
 // tinted red, and the lines its accepted version adds are green.
 const highlight = (html: string) => {
   let refused: { text: string; end: number } | undefined;
   return html.replace(/<pre><code class="language-(c|cpp|rust|text)">([\s\S]*?)<\/code><\/pre>(?=(?:\s*<pre><code class="language-text">([\s\S]*?)<\/code>)?)/g, (_, lang, code, output, at: number) => {
     // Messages wrap, unless a caret line has to stay under its code.
+    if (code.includes(" │")) return listingHtml(unesc(code), lang as Lang);
     if (lang === "text") return `<pre${/^\s*\d*\s*\|/m.test(code) ? "" : ' class="wrap-msg"'}><code class="language-text">${outputHtml(unesc(code))}</code></pre>`;
     const text = unesc(code).replace(/\n$/, "");
     const marks = output && /\berror:/.test(output) ? errorMarks(text, unesc(output)) : undefined;
@@ -77,7 +89,7 @@ const GUIDE: { slug: string; title: string; sections: string[] }[] = [
 const DROPPED = new Set(["Table of contents", "Docs"]);
 
 export const NAV: { group: string; items: [string, string][] }[] = [
-  { group: "Guide", items: GUIDE.flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["memory-safety", "Memory safety rules"]] : [[g.slug, g.title]]) },
+  { group: "Guide", items: GUIDE.flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["memory-safety", "Memory safety rules"], ["bounds", "Bounds checking"]] : [[g.slug, g.title]]) },
   { group: "Safe C", items: [["rules", "What Safe C accepts"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
   { group: "Safe C++", items: [["safe-cxx-rules", "Refused, and what to write"], ["safe-cxx-details", "Safe C++ in detail"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
   { group: "Reference", items: [["adopters", "Independent projects"], ["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
@@ -130,6 +142,14 @@ pre .tr.top::before{top:7px;height:14.5px}pre .tr.end::before{height:10px}
 pre .tr.at::after{content:"";position:absolute;left:-9px;top:7px;width:6px;border-top:1.5px solid #9fb0c3}
 blockquote{margin:16px 0;color:var(--muted);font-style:italic}
 table{border-collapse:collapse;margin:16px 0;font-size:14.5px;display:block;overflow-x:auto}
+.asm{background:#0b2540;color:#e6edf5;border-radius:8px;overflow-x:auto;margin:16px 0;padding:10px 0}
+.asm table{display:table;margin:0;width:100%;border:0;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.asm td{border:0;padding:0 12px;white-space:pre;background:none}
+.asm td:first-child{width:1%;text-align:right;color:#7f93a8;padding-right:0;user-select:none}
+.asm td:last-child{border-left:1px solid #2c4a68;color:#a9c7e8}
+.asm i{font-style:normal}.asm .kw,.asm .pp{color:#c4a7ff}.asm .ty{color:#7cc4ff}.asm .nu{color:#f5b87a}.asm .cm{color:#8b9cb2}
+.asm .added td:last-child{background:#6b1f2a;color:#ffdada}
+@media (max-width:860px){.asm table{font-size:10.5px}.asm td{padding:0 6px}}
 th,td{border:1px solid var(--line);padding:7px 12px;text-align:left;vertical-align:top}
 th{background:var(--code);color:var(--navy)}
 img{max-width:100%;height:auto}
