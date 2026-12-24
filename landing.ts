@@ -509,7 +509,7 @@ ${card("Evidence and proof", "The core logic is proven sound in Lean. The implem
 <div class="q"><p>"Super cool"</p><div class="who"><a href="https://x.com/filpizlo/status/2128330301906796618">Filip Pizło</a>, creator of Fil-C</div></div>
 </div></section>
 
-<section class="end"><h2>Try it on your code</h2><p>Try it with no change to your existing toolchain and no risk. Install it and run <code>safec++ -fsyntax-only</code> for C++ and <code>safecc -fsyntax-only</code> for C.</p>
+<section class="end"><h2>Try it on your code</h2><p>Try it with no change to your existing toolchain and no risk. Install it and run <code>safec++ -fsyntax-only -fsafe-c-bounds=proven</code> for C++ and <code>safecc -fsyntax-only -fsafe-c-bounds=proven</code> for C.</p>
 <div class="ctas"><a class="pill light" href="/docs/install/">Install</a><a class="pill dark" href="/playground/">Try it in the browser first</a></div></section>
 
 <section class="next"><h2>What's next?</h2><div class="links">
