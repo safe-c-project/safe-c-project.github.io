@@ -78,8 +78,8 @@ const EXCLUSIVITY_REDIRECT = redirectPage(`location.replace('/docs/memory-safety
 // /docs/overview/ was split between other pages.
 // The C++ rules page was split up: its sections are in the libraries and details pages.
 const CXX_RULES_REDIRECT = redirectPage(`var h = location.hash;
-location.replace((!h ? '/docs/write-cxx/' : /^#(your-own|support-headers|files-|locales)/.test(h) ? '/docs/libraries-cxx/' : '/docs/safe-cxx-details/') + h);`);
-const LIBRARY_REDIRECT = redirectPage(`location.replace('/docs/write-c/#refused-c-functions');`);
+location.replace((!h ? '/docs/errors/' : /^#(your-own|support-headers|files-|locales)/.test(h) ? '/docs/libraries-cxx/' : '/docs/safe-cxx-details/') + h);`);
+const LIBRARY_REDIRECT = redirectPage(`location.replace('/docs/errors-c/#refused-c-functions');`);
 const OVERVIEW_REDIRECT = redirectPage(`location.replace('/docs/examples/');`);
 
 // GitHub Pages serves this for any missing path. The old docs site had /docs/ (the README),
@@ -143,6 +143,11 @@ function main(argv: string[]) {
   writeFileSync(join(out, "docs", "exclusivity", "index.html"), EXCLUSIVITY_REDIRECT);
   mkdirSync(join(out, "docs", "overview"), { recursive: true });
   writeFileSync(join(out, "docs", "overview", "index.html"), OVERVIEW_REDIRECT);
+  // The "Instead of this, write this" pages were folded into the error pages.
+  for (const [from, to] of [["write-c", "errors-c"], ["write-cxx", "errors"]] as const) {
+    mkdirSync(join(out, "docs", from), { recursive: true });
+    writeFileSync(join(out, "docs", from, "index.html"), redirectPage(`location.replace('/docs/${to}/' + location.hash);`));
+  }
   mkdirSync(join(out, "docs", "library"), { recursive: true });
   writeFileSync(join(out, "docs", "library", "index.html"), LIBRARY_REDIRECT);
   mkdirSync(join(out, "docs", "safe-cxx-rules"), { recursive: true });
