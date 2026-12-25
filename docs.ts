@@ -89,11 +89,13 @@ const GUIDE: { slug: string; title: string; sections: string[] }[] = [
 const DROPPED = new Set(["Table of contents", "Docs"]);
 
 export const NAV: { group: string; items: [string, string][] }[] = [
-  { group: "Guide", items: GUIDE.flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["memory-safety", "Memory safety rules"], ["bounds", "Bounds checking"]] : [[g.slug, g.title]]) },
+  { group: "Guide", items: GUIDE.filter((g) => g.slug !== "evidence").flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["bounds", "Bounds checking"]] : [[g.slug, g.title]]) },
+  { group: "Theory", items: [["memory-safety", "Memory safety rules"], ["trust-model", "Trust model"], ["evidence", "Evidence"]] },
   // Both languages have the same entries, plus the Circle comparison; any other page only one has goes in Reference.
   { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["types", "Using libraries"], ["adoption", "Adopting"]] },
   { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["annotations-cxx", "Annotations"], ["libraries-cxx", "Using libraries"], ["adoption-cxx", "Adopting"], ["vs-circle", "Compared to Circle"]] },
-  { group: "Reference", items: [["library", "Refused C functions"], ["errors", "C++ error codes"], ["trust-model", "Trust model"], ["adopters", "Independent projects"], ["building", "Building"], ["changelog", "Changelog"]] },
+  { group: "Reference", items: [["library", "Refused C functions"], ["errors", "C++ error codes"]] },
+  { group: "Project", items: [["adopters", "Independent projects"], ["building", "Building"], ["changelog", "Changelog"]] },
 ];
 
 // css: extra styles for this page only.
