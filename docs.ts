@@ -34,7 +34,7 @@ const errorMarks = (code: string, output: string) => {
     const range = caret?.match(/[~^]+/);
     const from = (range && range[0].length > 1 ? range.index! : +m[2] - 1) + shift;
     // A name, '*p', or a bracket and what it holds: one character is hard to see.
-    const word = src[n].slice(from).match(/^(?:\*?\w+(?:::\w+)*|\([^()]*\)|\[[^[\]]*\])/)?.[0].length ?? 1;
+    const word = src[n].slice(from).match(/^(?:\*?\w+(?:::\w+)*(?:\[[^[\]]*\])?|\([^()]*\)|\[[^[\]]*\])/)?.[0].length ?? 1;
     const red = damage ? DAMAGE.test(l) : m[3] === "error";
     marks.set(n, [from, from + (range && range[0].length > 1 ? range[0].length : word), red ? "bad" : "see"]);
   });
@@ -72,7 +72,9 @@ const highlight = (html: string) => {
     return `<pre class="num"><code class="language-${lang}">${lines}\n</code></pre>`;
   });
 };
-const md = (text: string) => highlight(Bun.markdown.html(text, { headings: { ids: true } }));
+// The "Instead of | Write" tables: the underline shows where the error is, so its text leaves the position out.
+const instead = (html: string) => html.replace(/<table class="instead">[\s\S]*?<\/table>/g, (t) => t.replace(/example\.\w+:\d+:\d+: /g, "").replace(/ class="num"/g, ""));
+const md = (text: string) => instead(highlight(Bun.markdown.html(text, { headings: { ids: true } })));
 
 // README h2 sections -> guide pages. The first entry is /docs/ itself and also gets the README intro.
 const GUIDE: { slug: string; title: string; sections: string[] }[] = [
@@ -89,12 +91,11 @@ const GUIDE: { slug: string; title: string; sections: string[] }[] = [
 const DROPPED = new Set(["Table of contents", "Docs"]);
 
 export const NAV: { group: string; items: [string, string][] }[] = [
-  { group: "Guide", items: GUIDE.filter((g) => g.slug !== "evidence").flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["bounds", "Bounds checking"]] : [[g.slug, g.title]]) },
-  { group: "Theory", items: [["memory-safety", "Memory safety rules"], ["trust-model", "Trust model"], ["evidence", "Evidence"]] },
-  // Both languages have the same entries, plus the Circle comparison; any other page only one has goes in Reference.
-  { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["types", "Using libraries"], ["adoption", "Adopting"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["annotations-cxx", "Annotations"], ["libraries-cxx", "Using libraries"], ["adoption-cxx", "Adopting"], ["vs-circle", "Compared to Circle"]] },
-  { group: "Reference", items: [["library", "Refused C functions"], ["errors", "C++ error codes"]] },
+  { group: "Guide", items: GUIDE.filter((g) => g.slug !== "evidence").flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["bounds", "Bounds checking"], ["linking", "Linking"]] : [[g.slug, g.title]]) },
+  { group: "Safety", items: [["memory-safety", "Memory safety rules"], ["trust-model", "Trust model"], ["evidence", "Evidence"]] },
+  // Both languages have the same entries, plus the Circle comparison.
+  { group: "Safe C", items: [["write-c", "Instead of this, write this"], ["annotations", "Annotations"], ["errors-c", "Error codes"], ["types", "Using libraries"], ["trusted-c", "Trusted code"], ["adoption", "Adopting"]] },
+  { group: "Safe C++", items: [["write-cxx", "Instead of this, write this"], ["annotations-cxx", "Annotations"], ["errors", "Error codes"], ["libraries-cxx", "Using libraries"], ["safe-cxx-trusted", "Trusted code"], ["adoption-cxx", "Adopting"], ["vs-circle", "Compared to Circle"]] },
   { group: "Project", items: [["adopters", "Independent projects"], ["building", "Building"], ["changelog", "Changelog"]] },
 ];
 
@@ -136,6 +137,8 @@ pre{background:var(--navy);color:#e6edf3;padding:14px 16px;border-radius:10px;ov
 pre code{background:none;padding:0;color:inherit;font-size:13px}
 pre.wrap-msg{white-space:pre-wrap;overflow-wrap:anywhere}pre i{font-style:normal}pre .kw,pre .pp{color:#c4a7ff}pre .ty{color:#7cc4ff}pre .st{color:#a5d6a7}pre .nu{color:#f5b87a}pre .cm{color:#8b9cb2}pre .er{color:#ff9d94;font-weight:600}pre u.bad{text-decoration:underline wavy #ff6b6b;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
 pre u.see{text-decoration:underline solid #e6edf3;text-decoration-skip-ink:none;text-underline-offset:4px;text-decoration-thickness:1.5px}
+main table.instead{display:table;table-layout:fixed;width:100%}.instead td{vertical-align:top;padding:10px;width:50%}.instead pre{margin:0;padding:10px 12px;font-size:13px}.instead pre.wrap-msg{margin-top:6px;background:none;color:#b3261e;padding:0 2px;border:0;font-size:13px}.instead pre.wrap-msg .er{color:#b3261e;font-weight:700}.instead .l::before{display:none}.instead p{margin:0 0 6px}.instead p a{font-size:13px}.instead pre+p{margin-top:8px;font-size:14.5px;line-height:1.5}
+@media (max-width:760px){main table.instead,.instead tbody,.instead tr,.instead td{display:block;width:auto}.instead tr:first-child{display:none}.instead td{border-bottom:0}.instead td+td{border-top:0}.instead td::before{content:"Instead of";display:block;font-weight:700;margin-bottom:6px}.instead td+td::before{content:"Write"}.instead tr{border-bottom:1px solid var(--line)}}
 pre.num{counter-reset:l}pre.num code{display:inline-block;min-width:100%}
 pre .l{display:inline-block;min-width:100%}
 pre .l::before{counter-increment:l;content:counter(l);display:inline-block;width:2ch;margin-right:1.8ch;text-align:right;color:#6c8099;user-select:none}

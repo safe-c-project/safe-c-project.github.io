@@ -76,6 +76,10 @@ const PLAY_REDIRECT = redirectPage(`location.replace('/playground/' + location.s
 const EXCLUSIVITY_REDIRECT = redirectPage(`location.replace('/docs/memory-safety/' + location.hash);`);
 
 // /docs/overview/ was split between other pages.
+// The C++ rules page was split up: its sections are in the libraries and details pages.
+const CXX_RULES_REDIRECT = redirectPage(`var h = location.hash;
+location.replace((!h ? '/docs/write-cxx/' : /^#(your-own|support-headers|files-|locales)/.test(h) ? '/docs/libraries-cxx/' : '/docs/safe-cxx-details/') + h);`);
+const LIBRARY_REDIRECT = redirectPage(`location.replace('/docs/write-c/#refused-c-functions');`);
 const OVERVIEW_REDIRECT = redirectPage(`location.replace('/docs/examples/');`);
 
 // GitHub Pages serves this for any missing path. The old docs site had /docs/ (the README),
@@ -139,6 +143,10 @@ function main(argv: string[]) {
   writeFileSync(join(out, "docs", "exclusivity", "index.html"), EXCLUSIVITY_REDIRECT);
   mkdirSync(join(out, "docs", "overview"), { recursive: true });
   writeFileSync(join(out, "docs", "overview", "index.html"), OVERVIEW_REDIRECT);
+  mkdirSync(join(out, "docs", "library"), { recursive: true });
+  writeFileSync(join(out, "docs", "library", "index.html"), LIBRARY_REDIRECT);
+  mkdirSync(join(out, "docs", "safe-cxx-rules"), { recursive: true });
+  writeFileSync(join(out, "docs", "safe-cxx-rules", "index.html"), CXX_RULES_REDIRECT);
   console.log(`built ${out}: playground, ${docs} docs pages, ${posts} blog posts, ${std.length} safe-c-std headers`);
 }
 
