@@ -90,8 +90,9 @@ const DROPPED = new Set(["Table of contents", "Docs"]);
 
 export const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["memory-safety", "Memory safety rules"], ["bounds", "Bounds checking"]] : [[g.slug, g.title]]) },
-  { group: "Safe C", items: [["rules", "What Safe C accepts"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Refused, and what to write"], ["safe-cxx-details", "Safe C++ in detail"], ["adoption-cxx", "Adopting Safe C++"], ["safe-cxx-trusted", "Trusted code"], ["vs-circle", "Compared to Circle"]] },
+  // Both languages list what they share under the same names, in the same order.
+  { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["library", "Library functions"], ["types", "Library types"], ["adoption", "Adopting Safe C"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["annotations-cxx", "Annotations"], ["safe-cxx-details", "In detail"], ["safe-cxx-trusted", "Trusted code"], ["adoption-cxx", "Adopting Safe C++"], ["vs-circle", "Compared to Circle"]] },
   { group: "Reference", items: [["adopters", "Independent projects"], ["building", "Building"], ["trust-model", "Trust model"], ["changelog", "Changelog"]] },
 ];
 
