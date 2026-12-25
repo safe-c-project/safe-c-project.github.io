@@ -91,9 +91,9 @@ const DROPPED = new Set(["Table of contents", "Docs"]);
 export const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Guide", items: GUIDE.flatMap((g): [string, string][] => g.slug === "how-it-works" ? [[g.slug, g.title], ["memory-safety", "Memory safety rules"], ["bounds", "Bounds checking"]] : [[g.slug, g.title]]) },
   // Both languages have the same entries, plus the Circle comparison; any other page only one has goes in Reference.
-  { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["adoption", "Adopting"]] },
-  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["annotations-cxx", "Annotations"], ["adoption-cxx", "Adopting"], ["vs-circle", "Compared to Circle"]] },
-  { group: "Reference", items: [["library", "Safe C library functions"], ["types", "Safe C library types"], ["safe-cxx-details", "Safe C++ in detail"], ["safe-cxx-trusted", "Safe C++ trusted code"], ["trust-model", "Trust model"], ["adopters", "Independent projects"], ["building", "Building"], ["changelog", "Changelog"]] },
+  { group: "Safe C", items: [["rules", "Rules"], ["annotations", "Annotations"], ["types", "Using libraries"], ["adoption", "Adopting"]] },
+  { group: "Safe C++", items: [["safe-cxx-rules", "Rules"], ["annotations-cxx", "Annotations"], ["libraries-cxx", "Using libraries"], ["adoption-cxx", "Adopting"], ["vs-circle", "Compared to Circle"]] },
+  { group: "Reference", items: [["library", "Refused C functions"], ["errors", "C++ error codes"], ["trust-model", "Trust model"], ["adopters", "Independent projects"], ["building", "Building"], ["changelog", "Changelog"]] },
 ];
 
 // css: extra styles for this page only.
